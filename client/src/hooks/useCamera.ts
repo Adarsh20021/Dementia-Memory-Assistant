@@ -3,15 +3,35 @@
  * sent straight to the API; nothing is saved on the device.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { localPref } from './useDraft';
 
 export type CameraStatus = 'idle' | 'starting' | 'ready' | 'denied' | 'unavailable' | 'error';
 
-export function useCamera() {
+export type Facing = 'user' | 'environment';
+
+const readFacing = (key: string | undefined, fallback: Facing): Facing => {
+  const saved = key ? localPref.read(key) : null;
+  return saved === 'user' || saved === 'environment' ? saved : fallback;
+};
+
+/**
+ * `defaultFacing` picks the camera on phones and tablets: 'environment' is the
+ * back camera. A laptop with one webcam uses it either way. With `prefKey`,
+ * the last choice is remembered on this device.
+ */
+export function useCamera(defaultFacing: Facing = 'user', prefKey?: string) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [status, setStatus] = useState<CameraStatus>('idle');
+  const [initialFacing] = useState<Facing>(() => readFacing(prefKey, defaultFacing));
+  const facingRef = useRef<Facing>(initialFacing);
+  /** The preview is mirrored unless the browser says this is the back camera. */
+  const [mirrored, setMirrored] = useState(true);
+  /** Bumped by every start/stop, so a slow, outdated request is thrown away. */
+  const requestRef = useRef(0);
 
   const stop = useCallback(() => {
+    requestRef.current += 1;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     setStatus('idle');
@@ -22,19 +42,27 @@ export function useCamera() {
       setStatus('unavailable');
       return;
     }
+    stop();
+    const request = requestRef.current;
     setStatus('starting');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: facingRef.current }, width: { ideal: 1280 }, height: { ideal: 720 } },
         audio: false,
       });
+      if (request !== requestRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
+      setMirrored(stream.getVideoTracks()[0]?.getSettings().facingMode !== 'environment');
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => undefined);
       }
       setStatus('ready');
     } catch (err) {
+      if (request !== requestRef.current) return;
       const name = (err as DOMException).name;
       setStatus(
         name === 'NotAllowedError' || name === 'SecurityError'
@@ -44,7 +72,14 @@ export function useCamera() {
             : 'error',
       );
     }
-  }, []);
+  }, [stop]);
+
+  /** Switches between the front and back camera, and reopens a running camera. */
+  const flip = useCallback(() => {
+    facingRef.current = facingRef.current === 'user' ? 'environment' : 'user';
+    if (prefKey) localPref.write(prefKey, facingRef.current);
+    if (streamRef.current) void start();
+  }, [prefKey, start]);
 
   useEffect(() => () => stop(), [stop]);
 
@@ -74,5 +109,5 @@ export function useCamera() {
     [snapshot],
   );
 
-  return { videoRef, status, start, stop, snapshot, captureFrames };
+  return { videoRef, status, mirrored, flip, start, stop, snapshot, captureFrames };
 }

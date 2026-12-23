@@ -80,6 +80,10 @@ Browsers only allow the camera on `https://` or on `localhost`.
    - `CLIENT_ORIGINS=https://<IP>:4000`
 3. Run `npm start` and open `https://<IP>:4000` on the tablet (install the mkcert root certificate on the tablet).
 
+**Install it like an app:** once the page opens over HTTPS without a certificate warning, choose **Install app** or **Add to Home screen** in Chrome (on iPhone or iPad: Safari → Share → **Add to Home Screen**). The patient screen starts with the back camera; **Switch camera** changes it, and the choice is remembered on that device.
+
+The installed app still needs the laptop running on the same Wi-Fi. It has no service worker, so it does not work offline and keeps no cached copy of patient data.
+
 ### Docker? Not needed
 
 The native setup above is the recommended way. If you want containers anyway, **Podman Desktop** is a drop-in replacement for Docker Desktop:

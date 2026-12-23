@@ -1,5 +1,5 @@
 /** People list, add-person form with the mandatory consent step, and person detail with photo enrollment. */
-import { Camera } from 'lucide-react';
+import { Camera, SwitchCamera } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -464,7 +464,7 @@ export function PersonDetail() {
                   ref={cam.videoRef}
                   muted
                   playsInline
-                  className={`w-full max-w-sm rounded-2xl -scale-x-100 ${cam.status === 'ready' ? '' : 'hidden'}`}
+                  className={`w-full max-w-sm rounded-2xl ${cam.mirrored ? '-scale-x-100' : ''} ${cam.status === 'ready' ? '' : 'hidden'}`}
                 />
                 <div className="flex flex-wrap gap-2">
                   {cam.status !== 'ready' ? (
@@ -482,6 +482,9 @@ export function PersonDetail() {
                         }}
                       >
                         <Camera size={18} aria-hidden /> Take photo
+                      </button>
+                      <button type="button" className="btn-secondary" onClick={cam.flip}>
+                        <SwitchCamera size={18} aria-hidden /> Switch camera
                       </button>
                       <button type="button" className="btn-secondary" onClick={cam.stop}>
                         Close camera

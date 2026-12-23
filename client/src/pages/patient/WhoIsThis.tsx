@@ -9,7 +9,7 @@
  * Results stay on screen until the patient chooses to try again.
  */
 import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, Camera, CameraOff, PenLine, ScanFace, Sparkles } from 'lucide-react';
+import { CalendarClock, Camera, CameraOff, PenLine, ScanFace, Sparkles, SwitchCamera } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
@@ -34,7 +34,7 @@ type Phase = 'idle' | 'capturing' | 'thinking' | 'result' | 'error';
 
 export default function WhoIsThis() {
   const { patient } = useAuth();
-  const cam = useCamera();
+  const cam = useCamera('environment', 'dma-camera-facing');
   const { say, problem: speechProblem } = useSpeak();
   const [cameraOff, setCameraOff] = useState(() => localPref.read(CAMERA_PREF) === '1');
   const [phase, setPhase] = useState<Phase>('idle');
@@ -65,7 +65,7 @@ export default function WhoIsThis() {
     setError(null);
     setResult(null);
     setPhase('capturing');
-    void say('Please ask your visitor to look at the screen, and slowly turn their head a little.');
+    void say('Please ask your visitor to look at the camera, and slowly turn their head a little.');
     const t0 = performance.now();
     const frames = await cam.captureFrames(FRAMES, FRAME_INTERVAL_MS);
     const tCaptured = performance.now();
@@ -140,7 +140,7 @@ export default function WhoIsThis() {
           ref={cam.videoRef}
           muted
           playsInline
-          className={`aspect-video w-full -scale-x-100 object-cover ${cameraOff ? 'invisible' : ''}`}
+          className={`aspect-square max-h-[38vh] w-full object-cover sm:aspect-video sm:max-h-none ${cam.mirrored ? '-scale-x-100' : ''} ${cameraOff ? 'invisible' : ''}`}
           aria-label="Camera picture"
         />
         {(cameraOff || cam.status !== 'ready') && (
@@ -169,9 +169,19 @@ export default function WhoIsThis() {
             )}
           </div>
         )}
+        {cameraReady && !busy && (
+          <button
+            type="button"
+            onClick={cam.flip}
+            aria-label="Switch camera"
+            className="btn absolute right-3 top-3 min-w-touch bg-cam/80 text-white hover:bg-cam"
+          >
+            <SwitchCamera size={28} aria-hidden />
+          </button>
+        )}
         {phase === 'capturing' && (
           <div className="absolute inset-x-0 bottom-0 bg-cam/80 p-4 text-center text-white">
-            Please ask your visitor to look here and slowly turn their head a little.
+            Please ask your visitor to look at the camera and slowly turn their head a little.
           </div>
         )}
       </div>
