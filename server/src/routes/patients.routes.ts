@@ -28,20 +28,12 @@ import { HttpError, ah, notFound } from '../lib/http';
 import { authenticate, caregiverOfPatient, requireRole } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { AuditLog } from '../models/auditLog.model';
-import { Memory } from '../models/memory.model';
-import { Note } from '../models/note.model';
 import { Patient, serializePatient } from '../models/patient.model';
-import { Person } from '../models/person.model';
-import { PairingCode, RefreshToken } from '../models/session.model';
+import { PairingCode } from '../models/session.model';
 import { User } from '../models/user.model';
-import { HelpRequest } from '../models/helpRequest.model';
-import { RecognitionEvent } from '../models/recognitionEvent.model';
-import { SusResponse } from '../models/susResponse.model';
-import { Visit } from '../models/visit.model';
-import { ScheduledVisit } from '../models/scheduledVisit.model';
 import { audit } from '../services/audit.service';
 import { issuePairingCode } from '../services/pairing.service';
-import { deletePhotoFiles } from '../services/photoStorage.service';
+import { deletePatientData } from '../services/patientData.service';
 import { hashPassword } from '../services/password.service';
 import {
   clearRefreshCookie,
@@ -207,26 +199,7 @@ router.delete(
     const patient = req.patient!;
     const pid = patient._id;
 
-    const people = await Person.find({ patientId: pid }).select('photos');
-    await deletePhotoFiles(people.flatMap((p) => p.photos.map((ph) => ph.storageKey)));
-
-    await Promise.all([
-      Person.deleteMany({ patientId: pid }),
-      Visit.deleteMany({ patientId: pid }),
-      Memory.deleteMany({ patientId: pid }),
-      Note.deleteMany({ patientId: pid }),
-      ScheduledVisit.deleteMany({ patientId: pid }),
-      PairingCode.deleteMany({ patientId: pid }),
-      RecognitionEvent.deleteMany({ patientId: pid }),
-      HelpRequest.deleteMany({ patientId: pid }),
-      SusResponse.deleteMany({ patientId: pid }),
-    ]);
-    if (patient.patientUserId) {
-      await RefreshToken.deleteMany({ userId: patient.patientUserId });
-      await User.deleteOne({ _id: patient.patientUserId });
-    }
-    await User.updateMany({ patientIds: pid }, { $pull: { patientIds: pid } });
-    await patient.deleteOne();
+    await deletePatientData(patient);
 
     // The audit trail of actions is kept (it holds no personal content).
     await audit(req, {

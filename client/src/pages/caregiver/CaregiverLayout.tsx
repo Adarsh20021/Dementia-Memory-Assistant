@@ -15,6 +15,7 @@ import {
   Settings,
   Sun,
   Users,
+  UserX,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -142,6 +143,10 @@ export function CaregiverLayout() {
               {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
               {dark ? 'Light theme' : 'Dark theme'}
             </button>
+            <Link className="side-link" to="/delete-account">
+              <UserX size={18} aria-hidden />
+              Delete account
+            </Link>
             <button className="side-link" onClick={() => void logout()}>
               <LogOut size={18} aria-hidden />
               Sign out

@@ -74,6 +74,28 @@ export function createApp() {
   app.use('/api', api);
   app.use('/api', notFoundHandler);
 
+  // Android checks this file to let the app open the site without an address bar.
+  app.get('/.well-known/assetlinks.json', (_req, res): void => {
+    const fingerprints = (env.ANDROID_CERT_SHA256 ?? '')
+      .split(',')
+      .map((f) => f.trim().toUpperCase())
+      .filter(Boolean);
+    if (!env.ANDROID_PACKAGE_NAME || !fingerprints.length) {
+      res.json([]);
+      return;
+    }
+    res.json([
+      {
+        relation: ['delegate_permission/common.handle_all_urls'],
+        target: {
+          namespace: 'android_app',
+          package_name: env.ANDROID_PACKAGE_NAME,
+          sha256_cert_fingerprints: fingerprints,
+        },
+      },
+    ]);
+  });
+
   // Serve the built React app (client/dist) from the same origin, if it exists.
   const clientDist = path.resolve(env.CLIENT_DIST);
   if (existsSync(path.join(clientDist, 'index.html'))) {

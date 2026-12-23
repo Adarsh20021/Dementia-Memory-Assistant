@@ -48,6 +48,13 @@ const schema = z
       .string()
       .regex(/^[0-9a-fA-F]{64}$/, 'ENCRYPTION_KEY must be 64 hex characters (32 bytes)'),
     UPLOAD_DIR: z.string().default('./uploads'),
+    /** "database" keeps encrypted photos in MongoDB, for hosts whose disk is wiped on restart. */
+    PHOTO_STORAGE: z.enum(['disk', 'database']).default('disk'),
+
+    // --- Android app (lets it open this site full screen) ---
+    ANDROID_PACKAGE_NAME: z.preprocess(blankToUndefined, z.string().optional()),
+    /** Comma-separated SHA-256 fingerprints of the app's signing certificates. */
+    ANDROID_CERT_SHA256: z.preprocess(blankToUndefined, z.string().optional()),
     /** Built React app served by Express in production (npm run build in client/). */
     CLIENT_DIST: z.string().default('../client/dist'),
 

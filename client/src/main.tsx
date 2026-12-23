@@ -12,6 +12,7 @@ import { AuditLogPage, EvaluationPage, SettingsPage } from './pages/caregiver/Ad
 import { CaregiverLayout, PatientShell, PatientsList } from './pages/caregiver/CaregiverLayout';
 import { NewMemory, ReviewQueue, Timeline } from './pages/caregiver/Memories';
 import Overview from './pages/caregiver/Overview';
+import DeleteAccount from './pages/DeleteAccount';
 import { PeopleList, PersonDetail } from './pages/caregiver/People';
 import MyNotes from './pages/patient/MyNotes';
 import PatientLayout from './pages/patient/PatientLayout';
@@ -50,6 +51,7 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/pair" element={<Pair />} />
       <Route path="/privacy" element={<Privacy />} />
+      <Route path="/delete-account" element={<DeleteAccount />} />
 
       <Route
         path="/patient"

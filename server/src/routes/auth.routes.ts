@@ -12,17 +12,20 @@
  * one browser without signing each other out. Patient sessions are long-lived
  * and sliding (PATIENT_SESSION_DAYS), so a paired device rarely needs a code.
  *   GET  /me         who am I
+ *   DELETE /account  caregiver deletes their account  { password }
  */
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env';
 import { HttpError, ah } from '../lib/http';
-import { authenticate } from '../middleware/auth';
+import { authenticate, requireRole } from '../middleware/auth';
 import { authLimiter, pairLimiter } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
 import { Patient, serializePatient } from '../models/patient.model';
 import { User, serializeUser, type Role } from '../models/user.model';
+import { RefreshToken } from '../models/session.model';
 import { audit } from '../services/audit.service';
+import { deletePatientData } from '../services/patientData.service';
 import { redeemPairingCode } from '../services/pairing.service';
 import { hashPassword, passwordSchema, verifyPassword } from '../services/password.service';
 import { isObjectId } from '../lib/http';
@@ -330,6 +333,39 @@ router.post(
       user: { id: String(patient.patientUserId), name: patient.name, role: 'patient' as Role },
       patient: serializePatient(patient),
     });
+  }),
+);
+
+/**
+ * Caregiver deletes their own account (required by app stores). Patients this
+ * caregiver alone looks after are deleted with all their data; shared patients
+ * stay with the other caregivers. The password is asked again on purpose.
+ */
+router.delete(
+  '/account',
+  authLimiter,
+  authenticate,
+  requireRole('caregiver'),
+  validate({ body: z.object({ password: z.string().min(1).max(128) }).strict() }),
+  ah(async (req, res) => {
+    const user = await User.findById(req.user!.id).select('+passwordHash');
+    const { password } = req.body as { password: string };
+    if (!user || !(await verifyPassword(user.passwordHash, password))) {
+      throw new HttpError(403, 'WRONG_PASSWORD', 'That password is not correct.');
+    }
+    const patients = await Patient.find({ caregiverIds: user._id });
+    for (const patient of patients) {
+      if (patient.caregiverIds.length > 1) {
+        await Patient.updateOne({ _id: patient._id }, { $pull: { caregiverIds: user._id } });
+      } else {
+        await deletePatientData(patient);
+      }
+    }
+    await RefreshToken.deleteMany({ userId: user._id });
+    await user.deleteOne();
+    clearRefreshCookie(res, 'caregiver');
+    await audit(req, { action: 'auth.account_deleted', entityType: 'user', entityId: user._id });
+    res.status(204).end();
   }),
 );
 

@@ -393,6 +393,17 @@ export function Privacy() {
           principles, you can ask to see, correct or delete your data, and withdraw consent. Ask the caregiver
           who manages the account.
         </p>
+        <p>
+          <strong>Deleting your account.</strong> Caregivers can{' '}
+          <Link to="/delete-account" className="underline">
+            delete their account
+          </Link>{' '}
+          and its data at any time. A record of security events (account numbers, action, time and IP address,
+          with no names, photos or notes) is kept after deletion.
+        </p>
+        <p>
+          <strong>Contact.</strong> Adarsh Kulkarni, adarshkulkarni21@gmail.com
+        </p>
       </article>
     </Shell>
   );
