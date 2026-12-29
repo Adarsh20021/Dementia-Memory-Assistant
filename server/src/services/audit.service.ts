@@ -5,6 +5,7 @@
 import type { Request } from 'express';
 import { Types } from 'mongoose';
 import { AuditLog } from '../models/auditLog.model';
+import { clientIp } from '../lib/clientIp';
 import { logger } from '../lib/logger';
 
 type Id = string | Types.ObjectId | null | undefined;
@@ -26,7 +27,7 @@ export async function audit(req: Request | undefined, entry: AuditEntry): Promis
       action: entry.action,
       entityType: entry.entityType,
       entityId: entry.entityId ?? undefined,
-      ip: req?.ip,
+      ip: req && clientIp(req),
     });
   } catch (err) {
     logger.error({ err, action: entry.action }, 'Failed to write audit log');

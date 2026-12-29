@@ -3,7 +3,7 @@
  * the visitor through the camera, hears who it is, and writes a memory that
  * the caregiver then reviews.
  */
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -48,7 +48,8 @@ test('caregiver setup -> patient "Who is this?" -> memory -> caregiver review', 
   expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
 
   // ---------------- Patient device (fake camera shows Priya)
-  const device = await browser.newContext({ permissions: ['camera'] });
+  // A phone-sized screen with touch, like the Android app.
+  const device = await browser.newContext({ ...devices['Pixel 7'], permissions: ['camera'] });
   const pt = await device.newPage();
   await pt.goto('/pair');
   await pt.getByLabel('Code').fill(code);
@@ -59,10 +60,12 @@ test('caregiver setup -> patient "Who is this?" -> memory -> caregiver review', 
   const fontSize = await pt.evaluate(() => parseFloat(getComputedStyle(document.body).fontSize));
   expect(fontSize).toBeGreaterThanOrEqual(20);
 
+  // The main button and then the answer must be on the visible screen, without scrolling.
+  await expect(pt.getByRole('button', { name: 'Who is this?' })).toBeInViewport({ ratio: 1 });
   await pt.getByRole('button', { name: 'Who is this?' }).click();
   const card = pt.getByTestId('result-card');
   await expect(card).toBeVisible({ timeout: 30_000 });
-  await expect(card.getByRole('heading', { name: 'Priya' })).toBeVisible();
+  await expect(card.getByRole('heading', { name: 'Priya' })).toBeInViewport();
   await expect(card.getByText('Your daughter', { exact: true })).toBeVisible();
   await expect(card.getByText('This is Priya, your daughter.')).toBeVisible();
   await expect(pt.getByRole('button', { name: /Ask my caregiver/ }).first()).toBeVisible();
@@ -76,13 +79,14 @@ test('caregiver setup -> patient "Who is this?" -> memory -> caregiver review', 
   await expect(pt.getByRole('heading', { name: 'Saved.' })).toBeVisible();
 
   // ---------------- Patient plans a visit and asks about it
+  await pt.getByRole('button', { name: 'Menu' }).click();
   await pt.getByRole('link', { name: 'Visits' }).click();
   await pt.getByRole('button', { name: 'Plan a visit' }).click();
   await pt.getByLabel('Who is coming?').selectOption({ label: 'Priya (daughter)' });
   await pt.getByRole('button', { name: 'Save visit' }).click();
   await pt.getByRole('button', { name: 'Yes, save it' }).click();
   await expect(pt.getByText('Visit saved.')).toBeVisible();
-  await pt.getByRole('link', { name: 'Who is this?' }).click();
+  await pt.getByRole('link', { name: 'Back to home' }).click();
   await pt.getByLabel('Ask a question').fill('When is Priya coming?');
   await pt.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(pt.getByTestId('ask-result')).toContainText('Priya is coming tomorrow at');

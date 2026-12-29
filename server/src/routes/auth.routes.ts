@@ -19,7 +19,7 @@ import { z } from 'zod';
 import { env } from '../config/env';
 import { HttpError, ah } from '../lib/http';
 import { authenticate, requireRole } from '../middleware/auth';
-import { authLimiter, pairLimiter } from '../middleware/rateLimit';
+import { authLimiter, pairLimiter, refreshLimiter } from '../middleware/rateLimit';
 import { validate } from '../middleware/validate';
 import { Patient, serializePatient } from '../models/patient.model';
 import { User, serializeUser, type Role } from '../models/user.model';
@@ -208,7 +208,7 @@ function pickRefreshCookie(
 
 router.post(
   '/refresh',
-  authLimiter,
+  refreshLimiter,
   validate({ body: roleBody }),
   ah(async (req, res) => {
     const { role } = req.body as z.infer<typeof roleBody>;

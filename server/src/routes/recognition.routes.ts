@@ -79,7 +79,15 @@ async function recognizablePeople(patientId: unknown): Promise<PersonDoc[]> {
 
 const recognizeLimiter = isTest
   ? []
-  : [rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false })];
+  : [
+      rateLimit({
+        windowMs: 60_000,
+        limit: 30,
+        keyGenerator: (req) => String(req.patient!._id),
+        standardHeaders: 'draft-7',
+        legacyHeaders: false,
+      }),
+    ];
 
 router.post(
   '/recognize',

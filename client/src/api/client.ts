@@ -38,7 +38,30 @@ export const setSessionRole = (r: SessionRole | null) => {
 };
 export const getSessionRole = () => currentRole;
 
+const REFRESH_RETRY_MS = [1500, 4000, 8000];
 const refreshing = new Map<string, Promise<RefreshResult | null>>();
+
+/**
+ * Only a 4xx answer means "not signed in". When the server is waking up, busy
+ * or briefly offline, try again instead of signing the person out.
+ */
+async function postRefresh(role: SessionRole | null): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const last = attempt === REFRESH_RETRY_MS.length;
+    try {
+      const r = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(role ? { role } : {}),
+      });
+      if (last || (r.status < 500 && r.status !== 429)) return r;
+    } catch (err) {
+      if (last) throw err;
+    }
+    await new Promise((done) => setTimeout(done, REFRESH_RETRY_MS[attempt]));
+  }
+}
 
 /**
  * Single-flight refresh for one role (or the current role). Resolves null
@@ -48,12 +71,7 @@ export function refreshSession(role: SessionRole | null = currentRole): Promise<
   const key = role ?? 'any';
   let p = refreshing.get(key);
   if (!p) {
-    p = fetch('/api/auth/refresh', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(role ? { role } : {}),
-    })
+    p = postRefresh(role)
       .then(async (r) => {
         if (!r.ok) return null;
         const data = (await r.json()) as RefreshResult;

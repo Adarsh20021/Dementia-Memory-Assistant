@@ -303,7 +303,7 @@ describe('"Who is this?" recognition', () => {
     mocks.faceUp = false;
     const res = await recognize(liveFrames(priyaId, 0.8)).expect(503);
     expect(res.body.error.message).toBe(
-      "I can't check faces right now. Please ask your caregiver.",
+      "I can't check faces just yet. Please try again in a minute, or ask your caregiver.",
     );
   });
 

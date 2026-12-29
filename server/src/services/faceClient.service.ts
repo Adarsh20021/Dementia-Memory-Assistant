@@ -4,7 +4,7 @@
  * never persisted by either side (enrollment photos are stored encrypted by
  * Express itself; recognition frames are discarded).
  */
-import { env } from '../config/env';
+import { env, isTest } from '../config/env';
 import { HttpError } from '../lib/http';
 import { logger } from '../lib/logger';
 
@@ -42,8 +42,22 @@ export const faceServiceUnavailable = () =>
   new HttpError(
     503,
     'FACE_SERVICE_UNAVAILABLE',
-    "I can't check faces right now. Please ask your caregiver.",
+    "I can't check faces just yet. Please try again in a minute, or ask your caregiver.",
   );
+
+let lastWake = 0;
+/**
+ * Free hosting puts the face service to sleep; waking takes about a minute.
+ * Called when someone opens the app, so it is ready before the first
+ * "Who is this?". Never waits, never fails the request.
+ */
+export function wakeFaceService(): void {
+  if (isTest || Date.now() - lastWake < 5 * 60_000) return;
+  lastWake = Date.now();
+  fetch(`${env.FACE_SERVICE_URL}/health`, { signal: AbortSignal.timeout(90_000) }).catch((err) =>
+    logger.warn({ err: (err as Error).message }, 'Face service did not wake up'),
+  );
+}
 
 async function call<T>(path: string, body: unknown): Promise<T> {
   if (!env.FACE_SERVICE_SECRET) {

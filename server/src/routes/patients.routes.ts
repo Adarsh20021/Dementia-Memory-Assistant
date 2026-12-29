@@ -33,6 +33,7 @@ import { PairingCode } from '../models/session.model';
 import { User } from '../models/user.model';
 import { audit } from '../services/audit.service';
 import { issuePairingCode } from '../services/pairing.service';
+import { wakeFaceService } from '../services/faceClient.service';
 import { deletePatientData } from '../services/patientData.service';
 import { hashPassword } from '../services/password.service';
 import {
@@ -91,6 +92,7 @@ router.get(
   authenticate,
   requireRole('patient'),
   ah(async (req, res) => {
+    wakeFaceService();
     const patient = await Patient.findById(req.user!.patientIds[0]);
     if (!patient) throw notFound('Patient');
     res.json({ patient: serializePatient(patient) });
@@ -154,6 +156,7 @@ router.get(
   authenticate,
   requireRole('caregiver'),
   ah(async (req, res) => {
+    wakeFaceService();
     const patients = await Patient.find({ caregiverIds: req.user!.id }).sort({ name: 1 });
     res.json({ patients: patients.map(serializePatient) });
   }),

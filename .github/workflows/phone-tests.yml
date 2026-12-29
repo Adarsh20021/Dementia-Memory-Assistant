@@ -1,0 +1,74 @@
+# Tests the app the way a phone user meets it. Results show in the Actions tab.
+name: Phone tests
+on:
+  push:
+    branches: [mobile-app]
+  workflow_dispatch:
+
+jobs:
+  # Real server, database and face recognition, with a fake phone camera.
+  full-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mongo:
+        image: mongo:7
+        ports: ['27017:27017']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r face-service/requirements.txt
+      - run: python face-service/scripts/download_models.py
+      - run: npm ci --prefix server
+      - run: npm ci --prefix client
+      - run: npx playwright install --with-deps chromium
+        working-directory: client
+      - name: Caregiver sets up, patient recognises a visitor, writes a memory, plans a visit
+        working-directory: client
+        env:
+          E2E_PYTHON: python
+          E2E_SCREENSHOTS: '1'
+        run: |
+          npx playwright test --reporter=list 2>&1 | tee run.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error title=Full flow failed::$(grep -vE '^\s*$' run.log | tail -60 | head -c 3500 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\n/%0A/g')"
+          fi
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-flow-screenshots
+          path: client/test-results/
+
+  # Installs the released APK on an Android emulator and opens the live site.
+  android-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the released APK
+        run: curl -fsSL -o app.apk "https://github.com/${{ github.repository }}/releases/latest/download/memory-assistant.apk"
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash .github/scripts/emulator-check.sh app.apk
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-screenshots
+          path: shots/
