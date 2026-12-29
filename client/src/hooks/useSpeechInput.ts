@@ -26,7 +26,10 @@ interface RecognitionLike {
   interimResults: boolean;
   continuous: boolean;
   onresult:
-    | ((e: { resultIndex: number; results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void)
+    | ((e: {
+        resultIndex: number;
+        results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }>;
+      }) => void)
     | null;
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
@@ -251,73 +254,77 @@ export function useSpeechInput(onText: (text: string) => void, lang?: string) {
       rec.heardSpeech = true;
     }
 
-    recorder.start(250);
+    try {
+      recorder.start(250);
+    } catch (err) {
+      cleanup(rec);
+      recRef.current = null;
+      setError(`${MSG.failed} (recorder-${(err as Error)?.name || 'error'})`);
+      return;
+    }
     setListening(true);
   }, [send, stopRecording]);
 
   // ------------------------------------------------ browser path (fallback)
 
-  const startBrowser = useCallback(
-    (speechLang: string, isRetry = false) => {
-      const Ctor = getRecognizer();
-      if (!Ctor) {
-        setError('Voice typing is not available here. Please type instead.');
+  const startBrowser = useCallback((speechLang: string, isRetry = false) => {
+    const Ctor = getRecognizer();
+    if (!Ctor) {
+      setError('Voice typing is not available here. Please type instead.');
+      return;
+    }
+    setError(null);
+    setInterim('');
+    const rec = new Ctor();
+    rec.lang = speechLang;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalText = '';
+    let live = '';
+    let retry = false;
+    rec.onresult = (e) => {
+      live = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText = `${finalText} ${r[0].transcript}`.trim();
+        else live += r[0].transcript;
+      }
+      setInterim(`${finalText} ${live}`.trim());
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'aborted') return;
+      if (e.error === 'language-not-supported' && !isRetry) {
+        retry = true;
         return;
       }
-      setError(null);
+      setError(
+        e.error === 'not-allowed' || e.error === 'service-not-allowed'
+          ? MSG.blocked
+          : e.error === 'audio-capture'
+            ? MSG.noMic
+            : e.error === 'no-speech'
+              ? MSG.noSpeech
+              : `${MSG.failed} (${e.error})`,
+      );
+    };
+    rec.onend = () => {
+      recognizerRef.current = null;
+      if (retry) return startBrowser('en-US', true);
+      const text = (finalText || live).trim();
+      if (text) onTextRef.current(text);
       setInterim('');
-      const rec = new Ctor();
-      rec.lang = speechLang;
-      rec.interimResults = true;
-      rec.continuous = false;
-      let finalText = '';
-      let live = '';
-      let retry = false;
-      rec.onresult = (e) => {
-        live = '';
-        for (let i = e.resultIndex; i < e.results.length; i++) {
-          const r = e.results[i];
-          if (r.isFinal) finalText = `${finalText} ${r[0].transcript}`.trim();
-          else live += r[0].transcript;
-        }
-        setInterim(`${finalText} ${live}`.trim());
-      };
-      rec.onerror = (e) => {
-        if (e.error === 'aborted') return;
-        if (e.error === 'language-not-supported' && !isRetry) {
-          retry = true;
-          return;
-        }
-        setError(
-          e.error === 'not-allowed' || e.error === 'service-not-allowed'
-            ? MSG.blocked
-            : e.error === 'audio-capture'
-              ? MSG.noMic
-              : e.error === 'no-speech'
-                ? MSG.noSpeech
-                : `${MSG.failed} (${e.error})`,
-        );
-      };
-      rec.onend = () => {
-        recognizerRef.current = null;
-        if (retry) return startBrowser('en-US', true);
-        const text = (finalText || live).trim();
-        if (text) onTextRef.current(text);
-        setInterim('');
-        setListening(false);
-      };
-      recognizerRef.current = rec;
-      try {
-        rec.start();
-        setListening(true);
-      } catch {
-        recognizerRef.current = null;
-        setListening(false);
-        setError(MSG.failed);
-      }
-    },
-    [],
-  );
+      setListening(false);
+    };
+    recognizerRef.current = rec;
+    try {
+      rec.start();
+      setListening(true);
+    } catch {
+      recognizerRef.current = null;
+      setListening(false);
+      setError(MSG.failed);
+    }
+  }, []);
 
   // ------------------------------------------------ public API
 

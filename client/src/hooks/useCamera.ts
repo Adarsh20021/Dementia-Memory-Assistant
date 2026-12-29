@@ -55,6 +55,10 @@ export function useCamera(defaultFacing: Facing = 'user', prefKey?: string) {
         return;
       }
       streamRef.current = stream;
+      // Taken away while we are on screen (another app, unplugged webcam): try once to reopen.
+      stream.getVideoTracks()[0]?.addEventListener('ended', () => {
+        if (streamRef.current === stream && document.visibilityState === 'visible') void start();
+      });
       setMirrored(stream.getVideoTracks()[0]?.getSettings().facingMode !== 'environment');
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -80,6 +84,23 @@ export function useCamera(defaultFacing: Facing = 'user', prefKey?: string) {
     if (prefKey) localPref.write(prefKey, facingRef.current);
     if (streamRef.current) void start();
   }, [prefKey, start]);
+
+  // Phones take the camera away when the screen locks or another app opens.
+  // Coming back, reopen it if it died, or un-freeze the picture if it is still alive.
+  useEffect(() => {
+    const onBack = () => {
+      if (document.visibilityState !== 'visible' || !streamRef.current) return;
+      const track = streamRef.current.getVideoTracks()[0];
+      if (!track || track.readyState === 'ended') void start();
+      else void videoRef.current?.play().catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('pageshow', onBack);
+    return () => {
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('pageshow', onBack);
+    };
+  }, [start]);
 
   useEffect(() => () => stop(), [stop]);
 

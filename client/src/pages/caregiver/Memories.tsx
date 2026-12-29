@@ -75,7 +75,7 @@ function MemoryItem({ m, patientId, personName }: { m: Memory; patientId: string
       </div>
       {editing ? (
         <>
-          <textarea className="input" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea className="input min-h-[120px]" value={text} onChange={(e) => setText(e.target.value)} />
           <div className="flex gap-2">
             <button className="btn-primary" onClick={() => save.mutate()}>
               Save
@@ -286,7 +286,7 @@ export function ReviewQueue() {
               </span>
             </div>
             <textarea
-              className="input"
+              className="input min-h-[120px]"
               aria-label="Entry text"
               value={corrected}
               onChange={(e) => setCorrections({ ...corrections, [m.id]: e.target.value })}

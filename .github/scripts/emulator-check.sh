@@ -27,28 +27,44 @@ start_app | grep -q 'Status: ok' || start_app | grep -q 'Status: ok' || fail "Th
 chrome=$(adb shell dumpsys package com.android.chrome | grep -m1 versionName | tr -d ' \r')
 
 text=''
-for i in $(seq 1 18); do # the free site can take a minute to wake up
-  sleep 10
+trail=''
+for i in $(seq 1 20); do
+  sleep 12
   adb exec-out screencap -p > "shots/open-$i.png"
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  text=$(adb shell cat /sdcard/ui.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | sort -u | tr '\n' '|' | head -c 1200)
+  text=$(adb shell cat /sdcard/ui.xml 2>/dev/null | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | sort -u | tr '\n' '|' | head -c 900)
+  front=$(adb shell dumpsys activity activities | grep -m1 -oE 'topResumedActivity.*' | grep -oE 'u0 [^ ]+' | cut -c4-90)
+  if echo "$text" | grep -qi 'I am a caregiver'; then
+    echo "::notice title=Android app::Installed, opened and showed the welcome screen. Steps: $trail welcome."
+    # Lock and unlock, leave and come back: the app must still be there.
+    adb shell input keyevent KEYCODE_HOME; sleep 3; start_app >/dev/null; sleep 12
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    if adb shell cat /sdcard/ui.xml | grep -qi 'I am a caregiver'; then
+      echo "::notice title=Android app::Still fine after leaving the app and opening it again."
+      exit 0
+    fi
+    start_app >/dev/null; sleep 12
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb shell cat /sdcard/ui.xml | grep -qi 'I am a caregiver' && exit 0
+    fail "The app opened, but not after leaving it and opening it again."
+  fi
   if echo "$text" | grep -q 'Too Many Requests'; then
-    # Render's own answer while the free site is waking up. Close, wait, open again, like a person would.
+    trail="$trail 429,"
     adb shell am force-stop com.android.chrome
+    adb shell am force-stop "$pkg"
     sleep 45
     start_app >/dev/null
-    continue
-  fi
-  if echo "$text" | grep -q "isn't responding"; then
+  elif echo "$text" | grep -q "isn't responding"; then
+    trail="$trail emulator-slow,"
     adb shell input keyevent KEYCODE_BACK
-    adb shell input keyevent KEYCODE_HOME
+    adb shell am force-stop "$pkg"
     start_app >/dev/null
-    continue
-  fi
-  if echo "$text" | grep -qi 'I am a caregiver'; then
-    echo "::notice title=Android app::Installed, opened and showed the welcome screen after about $((i * 10)) seconds."
-    exit 0
+  elif echo "$front" | grep -qi launcher; then
+    trail="$trail home-screen,"
+    start_app >/dev/null
+  else
+    trail="$trail ${front##*/},"
   fi
 done
 crash=$(adb logcat -d -s AndroidRuntime:E | tail -5 | tr '\n' '|' | head -c 800)
-fail "The welcome screen did not appear. Site answered: $code. Browser: $chrome. In front: $(adb shell dumpsys activity activities | grep -m1 -oE "topResumedActivity.*" | head -c 160). On screen: $text  Crash log: $crash"
+fail "The welcome screen did not appear. Site answered: $code. Browser: $chrome. Steps: $trail On screen: $text  Crash log: $crash"

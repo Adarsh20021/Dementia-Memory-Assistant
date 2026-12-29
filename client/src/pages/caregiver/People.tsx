@@ -3,9 +3,10 @@ import { Camera, SwitchCamera } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { api } from '../../api/client';
+import { api, whenFaceServiceReady } from '../../api/client';
 import type { ConsentScope, Person } from '../../api/types';
 import { Alert, AuthImage, ConfirmLink, ErrorText, Spinner, formatDateTime } from '../../components/ui';
+import { shrinkPhoto } from '../../hooks/shrinkPhoto';
 import { useCamera } from '../../hooks/useCamera';
 
 const SCOPES: { value: ConsentScope; label: string; help: string }[] = [
@@ -339,18 +340,25 @@ export function PersonDetail() {
     if (person) setEdit({ name: person.name, relationship: person.relationship, notes: person.notes ?? '' });
   }, [person]);
   const save = useMutation({
-    mutationFn: () => api(base, { method: 'PATCH', body: { ...edit, notes: edit.notes || undefined } }),
+    mutationFn: () => api(base, { method: 'PATCH', body: edit }),
     onSuccess: refresh,
   });
 
   const [files, setFiles] = useState<Blob[]>([]);
+  /** The face service is still waking up. */
+  const [waking, setWaking] = useState(false);
   const [results, setResults] = useState<EnrollResult | null>(null);
   const upload = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const form = new FormData();
-      files.forEach((f, i) => form.append('photos', f, (f as File).name ?? `camera-${i}.jpg`));
-      return api<EnrollResult>(`${base}/photos`, { form });
+      const small = await Promise.all(files.map(shrinkPhoto));
+      small.forEach((f, i) => form.append('photos', f, (files[i] as File).name ?? `camera-${i}.jpg`));
+      return whenFaceServiceReady(
+        () => api<EnrollResult>(`${base}/photos`, { form }),
+        () => setWaking(true),
+      );
     },
+    onSettled: () => setWaking(false),
     onSuccess: (r) => {
       setResults(r);
       setFiles([]);
@@ -502,13 +510,24 @@ export function PersonDetail() {
                   <Alert kind="warn">Camera access was blocked. You can upload photos instead.</Alert>
                 )}
               </div>
-              {files.length > 0 && <p>{files.length} photo(s) ready to check.</p>}
+              {files.length > 0 && !upload.isPending && (
+                <p className="flex flex-wrap items-center gap-2">
+                  {files.length} photo(s) ready to check.
+                  <button type="button" className="link-btn" onClick={() => setFiles([])}>
+                    Clear
+                  </button>
+                </p>
+              )}
               <button
                 className="btn-primary self-start"
                 disabled={!files.length || upload.isPending}
                 onClick={() => upload.mutate()}
               >
-                {upload.isPending ? 'Checking photos…' : 'Check and add photos'}
+                {upload.isPending
+                  ? waking
+                    ? 'Getting ready, about a minute…'
+                    : 'Checking photos…'
+                  : 'Check and add photos'}
               </button>
             </div>
             <ErrorText error={upload.error} />

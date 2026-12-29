@@ -113,11 +113,28 @@ async function rawFetch(path: string, opts: Options): Promise<Response> {
   });
 }
 
+/** Reading is safe to repeat, so ride out a short network drop or a server that is just waking. */
+async function fetchPatiently(path: string, opts: Options): Promise<Response> {
+  const isRead = !opts.form && opts.body === undefined && (opts.method ?? 'GET') === 'GET';
+  const waits = isRead ? [1000, 3000] : [];
+  for (const wait of waits) {
+    try {
+      const res = await rawFetch(path, opts);
+      if (![429, 502, 503, 504].includes(res.status)) return res;
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') throw err;
+    }
+    await new Promise((done) => setTimeout(done, wait));
+  }
+  return rawFetch(path, opts);
+}
+
 async function withAuth(path: string, opts: Options): Promise<Response> {
   let res: Response;
   try {
-    res = await rawFetch(path, opts);
-  } catch {
+    res = await fetchPatiently(path, opts);
+  } catch (err) {
+    if ((err as Error)?.name === 'AbortError') throw err;
     throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Please check the connection.');
   }
   if (res.status === 401 && !path.startsWith('/api/auth/')) {
@@ -167,4 +184,26 @@ export function saveBlob(blob: Blob, filename: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Free hosting puts the face service to sleep and waking takes about a minute.
+ * Keep trying quietly instead of making the person press the button again.
+ */
+export async function whenFaceServiceReady<T>(
+  call: () => Promise<T>,
+  onWaiting?: () => void,
+  maxWaitMs = 100_000,
+): Promise<T> {
+  const until = Date.now() + maxWaitMs;
+  for (;;) {
+    try {
+      return await call();
+    } catch (err) {
+      const waking = err instanceof ApiError && err.code === 'FACE_SERVICE_UNAVAILABLE';
+      if (!waking || Date.now() + 5000 > until) throw err;
+      onWaiting?.();
+      await new Promise((done) => setTimeout(done, 5000));
+    }
+  }
 }

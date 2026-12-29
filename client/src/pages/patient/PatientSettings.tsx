@@ -29,7 +29,7 @@ export default function PatientSettings() {
     setError(null);
     try {
       const r = await api<{ patient: Patient }>('/api/patients/me/preferences', { method: 'PATCH', body });
-      setPatient(r.patient);
+      if (r.patient) setPatient(r.patient);
       if (body.voiceRate)
         void getTTS().speak('This is how I will sound.', { rate: body.voiceRate, lang: prefs.language });
     } catch (e) {

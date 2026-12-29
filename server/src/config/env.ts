@@ -73,7 +73,8 @@ const schema = z
     LIVENESS_MIN_YAW_RANGE: z.coerce.number().min(0).max(1).default(0.06),
     FACE_SERVICE_URL: z.string().url().default('http://127.0.0.1:8000'),
     FACE_SERVICE_SECRET: z.preprocess(blankToUndefined, z.string().min(16).optional()),
-    FACE_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
+    /** Free hosting has little CPU, so five frames can take a while. */
+    FACE_SERVICE_TIMEOUT_MS: z.coerce.number().int().positive().default(25_000),
     MAX_PHOTOS_PER_PERSON: z.coerce.number().int().min(1).max(10).default(5),
     /** A repeat recognition of the same person within this window updates the same visit. */
     VISIT_DEDUP_MIN: z.coerce.number().int().min(0).default(30),

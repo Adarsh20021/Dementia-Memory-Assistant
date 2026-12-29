@@ -12,7 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, Camera, CameraOff, PenLine, ScanFace, Sparkles, SwitchCamera } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError } from '../../api/client';
+import { api, ApiError, whenFaceServiceReady } from '../../api/client';
 import type { AskResponse, PersonStory, RecognitionResult, ScheduledVisit } from '../../api/types';
 import { useAuth } from '../../auth/AuthContext';
 import { AskCaregiverButton } from '../../components/AskCaregiverButton';
@@ -40,6 +40,8 @@ export default function WhoIsThis() {
   const [phase, setPhase] = useState<Phase>('idle');
   const [result, setResult] = useState<RecognitionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** The face service is still waking up. */
+  const [waiting, setWaiting] = useState(false);
   const { start: startCamera, stop: stopCamera } = cam;
   const answerRef = useRef<HTMLDivElement>(null);
 
@@ -84,7 +86,15 @@ export default function WhoIsThis() {
     const form = new FormData();
     frames.forEach((f, i) => form.append('frames', f, `frame${i}.jpg`));
     try {
-      const r = await api<RecognitionResult>(`/api/patients/${patient.id}/recognize`, { form });
+      let told = false;
+      const r = await whenFaceServiceReady(
+        () => api<RecognitionResult>(`/api/patients/${patient.id}/recognize`, { form }),
+        () => {
+          setWaiting(true);
+          if (!told) void say('One moment please. I am getting ready.');
+          told = true;
+        },
+      );
       const tResult = performance.now();
       setResult(r);
       setPhase('result');
@@ -104,6 +114,8 @@ export default function WhoIsThis() {
       const msg = err instanceof ApiError ? err.message : 'Something went wrong. Please ask your caregiver.';
       setError(msg);
       void say(msg);
+    } finally {
+      setWaiting(false);
     }
   };
 
@@ -181,8 +193,19 @@ export default function WhoIsThis() {
         className="btn-primary sticky bottom-3 z-20 min-h-[96px] rounded-2xl px-3 text-[min(1.875rem,8vw)] leading-tight shadow-lg disabled:opacity-100 disabled:saturate-50"
       >
         <ScanFace size={36} aria-hidden />
-        {phase === 'capturing' ? 'Looking…' : phase === 'thinking' ? 'Thinking…' : 'Who is this?'}
+        {phase === 'capturing'
+          ? 'Looking…'
+          : phase === 'thinking'
+            ? waiting
+              ? 'Getting ready…'
+              : 'Thinking…'
+            : 'Who is this?'}
       </button>
+      {waiting && (
+        <p className="rounded-2xl bg-soft p-4 text-xl text-soft-ink" role="status">
+          One moment please. This can take a minute the first time.
+        </p>
+      )}
       {speechProblem && <p className="text-warn-ink">{speechProblem}</p>}
 
       {phase === 'result' && result && (
