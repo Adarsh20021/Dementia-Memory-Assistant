@@ -53,7 +53,7 @@ test('everything else a demo needs', async ({ browser }) => {
 
   // Set a PIN.
   await openMenu('Settings');
-  await cg.getByLabel('PIN', { exact: true }).fill('2580');
+  await cg.getByLabel('New PIN').fill('2580');
   await cg.getByRole('button', { name: 'Set PIN' }).click();
   await expect(cg.getByText('PIN saved.')).toBeVisible();
 

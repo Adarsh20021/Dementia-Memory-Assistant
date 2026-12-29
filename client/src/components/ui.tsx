@@ -1,4 +1,5 @@
 /** Small shared UI pieces. */
+import { Link } from 'react-router-dom';
 import { useEffect, useState, type ReactNode } from 'react';
 import { apiBlob } from '../api/client';
 import { HeartHandshake, Mic, Square } from 'lucide-react';
@@ -81,9 +82,9 @@ export function Disclaimer({ className = '' }: { className?: string }) {
   return (
     <p className={`text-sm text-sub ${className}`}>
       This is a memory aid and caregiver-support tool. It is not a medical or diagnostic device.{' '}
-      <a href="/privacy" className="underline">
+      <Link to="/privacy" className="underline">
         Privacy
-      </a>
+      </Link>
     </p>
   );
 }
