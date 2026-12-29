@@ -181,3 +181,31 @@ export function whenText(iso: string) {
         : d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
   return `${day} at ${time}`;
 }
+
+/** A small text action that asks "Sure?" first, so one stray tap deletes nothing. */
+export function ConfirmLink({ label, onConfirm }: { label: string; onConfirm: () => void }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking)
+    return (
+      <button type="button" className="link-btn text-sm text-bad-ink" onClick={() => setAsking(true)}>
+        {label}
+      </button>
+    );
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1 text-sm">
+      <button
+        type="button"
+        className="link-btn font-semibold text-bad-ink"
+        onClick={() => {
+          setAsking(false);
+          onConfirm();
+        }}
+      >
+        Yes, {label.toLowerCase()}
+      </button>
+      <button type="button" className="link-btn" onClick={() => setAsking(false)}>
+        Keep
+      </button>
+    </span>
+  );
+}

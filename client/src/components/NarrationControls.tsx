@@ -31,7 +31,7 @@ export function StopTalkingBar() {
       <button
         type="button"
         onClick={stopNarration}
-        className="btn-help pointer-events-auto min-h-[72px] rounded-2xl px-8 text-2xl shadow-lg"
+        className="btn-help pointer-events-auto min-h-[72px] rounded-2xl px-[min(2rem,6vw)] text-[min(1.5rem,6.5vw)] shadow-lg"
       >
         <Square size={28} aria-hidden /> Stop talking
       </button>

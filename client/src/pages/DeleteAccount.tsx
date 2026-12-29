@@ -80,7 +80,7 @@ export default function DeleteAccount() {
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>
-          <label className="flex items-center gap-3">
+          <label className="flex min-h-[44px] items-center gap-3">
             <input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />I want to
             delete my account and this data
           </label>
@@ -94,7 +94,7 @@ export default function DeleteAccount() {
           </button>
         </form>
       )}
-      <Link to="/" className="underline">
+      <Link to="/" className="link-btn self-start">
         Back to home
       </Link>
     </main>

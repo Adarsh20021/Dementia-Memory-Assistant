@@ -61,7 +61,7 @@ export default function PatientLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header ref={headerRef} className="sticky top-0 z-30 bg-side text-white shadow-md">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-2">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-[min(0.75rem,3vw)] py-2 max-sm:text-[min(1rem,5.4vw)] sm:px-4">
           {/* Wide screens: the menu items sit in the bar. */}
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
             <Link to="/patient" aria-label="Go to home" className="mr-1 flex">
@@ -83,7 +83,7 @@ export default function PatientLayout() {
           {/* Phones and tablets: one "Menu" button that opens the dropdown below. */}
           <button
             type="button"
-            className="btn px-4 text-white hover:bg-white/10 lg:hidden"
+            className="btn px-[min(0.75rem,2.5vw)] text-white hover:bg-white/10 lg:hidden"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-expanded={menuOpen}
             aria-controls="patient-menu"
@@ -93,14 +93,14 @@ export default function PatientLayout() {
           </button>
           <div className="flex items-center gap-2">
             <VoiceToggle className="hidden lg:inline-flex" />
-            <AskCaregiverButton context="header" />
+            <AskCaregiverButton context="header" inHeader />
           </div>
         </div>
         {menuOpen && (
           <nav
             id="patient-menu"
             aria-label="Main"
-            className="mx-auto flex max-w-5xl flex-col gap-1 border-t border-white/10 px-4 pb-3 pt-2 lg:hidden"
+            className="mx-auto flex max-h-[calc(100dvh-5.5rem)] max-w-5xl flex-col gap-1 overflow-y-auto border-t border-white/10 px-4 pb-3 pt-2 lg:hidden"
           >
             <NavLink to="/patient" end className={menuTab}>
               <House size={24} aria-hidden /> Home
@@ -118,7 +118,7 @@ export default function PatientLayout() {
           </nav>
         )}
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 p-4">
+      <main className="mx-auto w-full max-w-3xl flex-1 p-[min(1rem,5vw)]">
         {!atHome && (
           // One big, obvious way back to the main "Who is this?" screen.
           <Link to="/patient" className="btn-secondary mb-4 w-full text-xl sm:w-auto">

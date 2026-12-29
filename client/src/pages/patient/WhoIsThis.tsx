@@ -10,7 +10,7 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, Camera, CameraOff, PenLine, ScanFace, Sparkles, SwitchCamera } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, ApiError } from '../../api/client';
 import type { AskResponse, PersonStory, RecognitionResult, ScheduledVisit } from '../../api/types';
@@ -41,6 +41,12 @@ export default function WhoIsThis() {
   const [result, setResult] = useState<RecognitionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { start: startCamera, stop: stopCamera } = cam;
+  const answerRef = useRef<HTMLDivElement>(null);
+
+  // On a phone the answer appears below the screen, so bring it into view.
+  useEffect(() => {
+    if (phase === 'result' || phase === 'error') answerRef.current?.scrollIntoView({ block: 'start' });
+  }, [phase]);
 
   useEffect(() => {
     if (cameraOff) stopCamera();
@@ -106,34 +112,14 @@ export default function WhoIsThis() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl">
-            {greeting()}, {patient?.name.split(' ')[0]}
-          </h1>
-          <p className="text-sub">When someone visits, press the green button.</p>
-        </div>
-        <button type="button" className="btn-secondary" onClick={toggleCamera} aria-pressed={!cameraOff}>
-          {cameraOff ? <Camera size={22} aria-hidden /> : <CameraOff size={22} aria-hidden />}
-          {cameraOff ? 'Turn camera on' : 'Turn camera off'}
-        </button>
+      <div>
+        <h1 className="text-[min(1.875rem,9vw)] leading-tight">
+          {greeting()}, {patient?.name.split(' ')[0]}
+        </h1>
+        <p className="text-[min(1rem,5.4vw)] leading-snug text-sub">
+          When someone visits, press the green button.
+        </p>
       </div>
-
-      {next && (
-        <Link
-          to="/patient/visits"
-          className="flex items-center gap-4 rounded-2xl border border-line bg-soft p-4 text-soft-ink"
-        >
-          <CalendarClock size={32} aria-hidden className="shrink-0" />
-          <span>
-            <span className="block font-semibold">
-              {next.who} is coming{' '}
-              {whenText(next.startsAt).replace(/^(Today|Tomorrow)/, (m) => m.toLowerCase())}
-            </span>
-            {next.note && <span className="block text-base">{next.note}</span>}
-          </span>
-        </Link>
-      )}
 
       <div className="relative overflow-hidden rounded-3xl bg-cam shadow-sm ring-1 ring-line">
         <video
@@ -190,7 +176,9 @@ export default function WhoIsThis() {
         type="button"
         onClick={whoIsThis}
         disabled={busy || !cameraReady}
-        className="btn-primary min-h-[96px] rounded-2xl text-3xl"
+        // Sticks to the bottom of the screen until you scroll down to its own place,
+        // so it can always be reached, even on small phones with large text.
+        className="btn-primary sticky bottom-3 z-20 min-h-[96px] rounded-2xl px-3 text-[min(1.875rem,8vw)] leading-tight shadow-lg disabled:opacity-100 disabled:saturate-50"
       >
         <ScanFace size={36} aria-hidden />
         {phase === 'capturing' ? 'Looking…' : phase === 'thinking' ? 'Thinking…' : 'Who is this?'}
@@ -198,18 +186,46 @@ export default function WhoIsThis() {
       {speechProblem && <p className="text-warn-ink">{speechProblem}</p>}
 
       {phase === 'result' && result && (
-        <ResultCard result={result} onReplay={() => void say(result.message)} />
+        <div ref={answerRef} className="scroll-mt-28">
+          <ResultCard result={result} onReplay={() => void say(result.message)} />
+        </div>
       )}
       {phase === 'result' && result?.outcome === 'match' && result.person && (
         <PersonHistory personId={result.person.id} />
       )}
 
       {phase === 'error' && error && (
-        <div className="card flex flex-col gap-4" role="alert">
+        <div ref={answerRef} className="card flex scroll-mt-28 flex-col gap-4" role="alert">
           <p className="text-2xl">{error}</p>
           <AskCaregiverButton context="who-is-this-error" large />
         </div>
       )}
+
+      {next && (
+        <Link
+          to="/patient/visits"
+          className="flex items-center gap-4 rounded-2xl border border-line bg-soft p-4 text-soft-ink"
+        >
+          <CalendarClock size={32} aria-hidden className="shrink-0" />
+          <span>
+            <span className="block font-semibold">
+              {next.who} is coming{' '}
+              {whenText(next.startsAt).replace(/^(Today|Tomorrow)/, (m) => m.toLowerCase())}
+            </span>
+            {next.note && <span className="block text-base">{next.note}</span>}
+          </span>
+        </Link>
+      )}
+
+      <button
+        type="button"
+        className="btn-secondary self-start"
+        onClick={toggleCamera}
+        aria-pressed={!cameraOff}
+      >
+        {cameraOff ? <Camera size={22} aria-hidden /> : <CameraOff size={22} aria-hidden />}
+        {cameraOff ? 'Turn camera on' : 'Turn camera off'}
+      </button>
 
       <AskBox />
     </div>
@@ -227,7 +243,7 @@ function ResultCard({ result, onReplay }: { result: RecognitionResult; onReplay:
             <AuthImage
               src={p.photoUrl}
               alt={`Photo of ${p.name}`}
-              className="h-40 w-40 shrink-0 rounded-3xl object-cover"
+              className="h-[min(10rem,45vw)] w-[min(10rem,45vw)] shrink-0 rounded-3xl object-cover"
             />
           )}
           <div className="flex flex-col gap-2 text-center sm:text-left">

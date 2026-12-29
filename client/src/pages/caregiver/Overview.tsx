@@ -41,7 +41,7 @@ export default function Overview() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         {[
           ['People', c.people],
           ['With face photos', c.enrolled],
@@ -49,7 +49,7 @@ export default function Overview() {
           ['Visits to confirm', c.unsureVisits],
           ['Help requests', c.openHelpRequests],
         ].map(([label, n]) => (
-          <div key={label} className="card flex flex-col gap-1 p-5">
+          <div key={label} className="card flex flex-col gap-1 p-4 sm:p-5">
             <div className="text-sm font-medium text-sub">{label}</div>
             <div className="font-serif text-4xl font-semibold tracking-tight">{n}</div>
           </div>
@@ -117,7 +117,7 @@ export default function Overview() {
                 <strong>{v.personName}</strong> · {formatDateTime(v.timestamp)} · score{' '}
                 {v.matchConfidence?.toFixed(2)}
               </span>
-              <span className="flex gap-2">
+              <span className="flex flex-wrap gap-2">
                 <button className="btn-primary" onClick={() => confirm.mutate({ id: v.id, confirmed: true })}>
                   Yes, it was
                 </button>
@@ -176,21 +176,21 @@ export default function Overview() {
           <table className="w-full text-left">
             <thead>
               <tr>
-                <th className="py-1">When</th>
-                <th>Result</th>
-                <th>Person</th>
-                <th>Score</th>
-                <th>Sentence</th>
+                <th className="py-2 pr-3">When</th>
+                <th className="pr-3">Result</th>
+                <th className="pr-3">Person</th>
+                <th className="hidden pr-3 sm:table-cell">Score</th>
+                <th className="hidden sm:table-cell">Sentence</th>
               </tr>
             </thead>
             <tbody>
               {data.recentEvents.map((e) => (
                 <tr key={e.id} className="border-t border-line">
-                  <td className="py-1">{formatDateTime(e.timestamp)}</td>
-                  <td>{OUTCOME_LABEL[e.outcome] ?? e.outcome}</td>
-                  <td>{e.personName ?? '—'}</td>
-                  <td>{e.score?.toFixed(2) ?? '—'}</td>
-                  <td>{e.summarySource ?? '—'}</td>
+                  <td className="py-2 pr-3">{formatDateTime(e.timestamp)}</td>
+                  <td className="pr-3">{OUTCOME_LABEL[e.outcome] ?? e.outcome}</td>
+                  <td className="pr-3">{e.personName ?? '—'}</td>
+                  <td className="hidden pr-3 sm:table-cell">{e.score?.toFixed(2) ?? '—'}</td>
+                  <td className="hidden sm:table-cell">{e.summarySource ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -238,7 +238,10 @@ function GettingStarted({ setup, patientId }: { setup: OverviewData['setup']; pa
             {isDone ? (
               <span className="text-sub line-through">{label}</span>
             ) : (
-              <Link to={to} className="font-medium underline-offset-2 hover:underline">
+              <Link
+                to={to}
+                className="flex min-h-[44px] items-center font-medium underline underline-offset-4"
+              >
                 {label}
               </Link>
             )}

@@ -186,7 +186,7 @@ function SystemStatusCard() {
   const dot = (ok: boolean) => (
     <span
       aria-hidden
-      className={`inline-block h-2.5 w-2.5 rounded-full ${ok ? 'bg-ok-ink' : 'bg-bad-ink'}`}
+      className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${ok ? 'bg-ok-ink' : 'bg-bad-ink'}`}
     />
   );
   return (
@@ -235,7 +235,7 @@ function SystemStatusCard() {
           {dot(face.reachable && face.modelsLoaded && !face.problem)} Face recognition service{' '}
           <span className="font-normal text-sub">
             {!face.reachable
-              ? `not running at ${face.url} (start it with npm run dev)`
+              ? 'not answering. It may be waking up: wait a minute, then open this page again.'
               : face.problem === 'secret_mismatch'
                 ? 'running, but FACE_SERVICE_SECRET does not match'
                 : face.problem === 'models_not_loaded'
@@ -454,33 +454,36 @@ export function AuditLogPage() {
   });
   const logs = q.data?.pages.flatMap((p) => p.logs) ?? [];
   return (
-    <div className="card flex flex-col gap-3 overflow-x-auto">
+    <div className="card flex flex-col gap-3">
       <ErrorText error={q.error} />
+      <p className="text-sm text-sub sm:hidden">Swipe the table sideways to see more.</p>
       {q.isLoading && <Spinner />}
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr>
-            <th className="py-1">When</th>
-            <th>Action</th>
-            <th>Item</th>
-            <th>By</th>
-            <th>IP</th>
-          </tr>
-        </thead>
-        <tbody>
-          {logs.map((l) => (
-            <tr key={l.id} className="border-t border-line">
-              <td className="py-1">{formatDateTime(l.timestamp)}</td>
-              <td className="font-mono">{l.action}</td>
-              <td>
-                {l.entityType} {l.entityId?.slice(-6)}
-              </td>
-              <td className="font-mono">{l.actorId?.slice(-6) ?? 'system'}</td>
-              <td>{l.ip}</td>
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Audit log">
+        <table className="w-full whitespace-nowrap text-left text-sm [&_td]:pr-4 [&_th]:pr-4">
+          <thead>
+            <tr>
+              <th className="py-1">When</th>
+              <th>Action</th>
+              <th>Item</th>
+              <th>By</th>
+              <th>IP</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {logs.map((l) => (
+              <tr key={l.id} className="border-t border-line">
+                <td className="py-1">{formatDateTime(l.timestamp)}</td>
+                <td className="font-mono">{l.action}</td>
+                <td>
+                  {l.entityType} {l.entityId?.slice(-6)}
+                </td>
+                <td className="font-mono">{l.actorId?.slice(-6) ?? 'system'}</td>
+                <td>{l.ip}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {q.hasNextPage && (
         <button
           className="btn-secondary self-start"
@@ -539,7 +542,7 @@ export function EvaluationPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="card flex flex-col gap-3 overflow-x-auto">
+      <section className="card flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Recognition performance</h2>
         {summary.isLoading && <Spinner />}
         <ErrorText error={summary.error} />
@@ -551,28 +554,30 @@ export function EvaluationPage() {
                 .map(([k, v]) => `${k}: ${v}`)
                 .join(' · ')}
             </p>
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr>
-                  <th>Stage (ms)</th>
-                  <th>n</th>
-                  <th>median</th>
-                  <th>p95</th>
-                  <th>max</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(s.latencyMs).map(([k, v]) => (
-                  <tr key={k} className="border-t border-line">
-                    <td className="py-1">{k}</td>
-                    <td>{v.n}</td>
-                    <td>{v.p50 ?? '—'}</td>
-                    <td>{v.p95 ?? '—'}</td>
-                    <td>{v.max ?? '—'}</td>
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Timings">
+              <table className="w-full text-left text-sm [&_td:first-child]:break-all [&_td]:pr-2 [&_th]:pr-2">
+                <thead>
+                  <tr>
+                    <th>Stage (ms)</th>
+                    <th>n</th>
+                    <th>median</th>
+                    <th>p95</th>
+                    <th>max</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {Object.entries(s.latencyMs).map(([k, v]) => (
+                    <tr key={k} className="border-t border-line">
+                      <td className="py-1">{k}</td>
+                      <td>{v.n}</td>
+                      <td>{v.p50 ?? '—'}</td>
+                      <td>{v.p95 ?? '—'}</td>
+                      <td>{v.max ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
             <p>
               End-to-end under 3 s:{' '}
               {s.underTargetRate === null ? '—' : `${Math.round(s.underTargetRate * 100)}%`} · AI sentence
@@ -613,10 +618,10 @@ export function EvaluationPage() {
                 <legend className="mb-1">
                   {i + 1}. {item}
                 </legend>
-                <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-sm">Strongly disagree</span>
+                <div className="flex flex-wrap items-center gap-1 sm:gap-3">
+                  <span className="text-sm max-sm:w-full">1 = strongly disagree, 5 = strongly agree</span>
                   {[1, 2, 3, 4, 5].map((v) => (
-                    <label key={v} className="flex items-center gap-1">
+                    <label key={v} className="flex min-h-[44px] min-w-[44px] items-center gap-1">
                       <input
                         type="radio"
                         name={`sus-${i}`}
@@ -626,7 +631,6 @@ export function EvaluationPage() {
                       {v}
                     </label>
                   ))}
-                  <span className="text-sm">Strongly agree</span>
                 </div>
               </fieldset>
             </li>

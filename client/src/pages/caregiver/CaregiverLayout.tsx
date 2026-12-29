@@ -100,8 +100,8 @@ export function CaregiverLayout() {
 
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="bg-side text-side-ink lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col">
-        <div className="flex items-center justify-between px-5 py-4 lg:py-6">
+      <aside className="bg-side text-side-ink max-lg:sticky max-lg:top-0 max-lg:z-30 lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col">
+        <div className="flex items-center justify-between px-5 py-3 lg:py-6">
           <Link
             to="/care"
             className="flex items-center gap-3 text-white"
@@ -115,7 +115,7 @@ export function CaregiverLayout() {
             </span>
           </Link>
           <button
-            className="rounded-lg p-2 text-white hover:bg-white/10 lg:hidden"
+            className="rounded-lg p-3 text-white hover:bg-white/10 lg:hidden"
             onClick={() => setOpen(!open)}
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
@@ -125,7 +125,7 @@ export function CaregiverLayout() {
         </div>
         <nav
           aria-label="Caregiver"
-          className={`${open ? 'flex' : 'hidden'} flex-1 flex-col overflow-y-auto px-3 pb-4 lg:flex`}
+          className={`${open ? 'flex' : 'hidden'} flex-1 flex-col overflow-y-auto px-3 pb-4 max-lg:max-h-[calc(100dvh-4.5rem)] lg:flex`}
         >
           <NavLink to="/care" end className={sideClass} onClick={() => setOpen(false)}>
             <House size={18} aria-hidden />
@@ -247,7 +247,10 @@ export function PatientShell() {
     <div className="flex flex-col gap-6">
       <div>
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center text-sm text-sub">
-          <Link to="/care" className="inline-flex items-center gap-1 hover:text-ink hover:underline">
+          <Link
+            to="/care"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 hover:text-ink hover:underline"
+          >
             <House size={14} aria-hidden /> Home
           </Link>
           <span aria-hidden className="mx-2">
@@ -256,12 +259,15 @@ export function PatientShell() {
           {onOverview ? (
             <span>{data?.patient.name ?? '…'}</span>
           ) : (
-            <Link to={`/care/patients/${patientId}`} className="hover:text-ink hover:underline">
+            <Link
+              to={`/care/patients/${patientId}`}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center hover:text-ink hover:underline"
+            >
               {data?.patient.name ?? '…'}
             </Link>
           )}
         </nav>
-        <h1 className="mt-1 text-3xl">{data?.patient.name ?? '…'}</h1>
+        <h1 className="text-3xl">{data?.patient.name ?? '…'}</h1>
       </div>
       <Outlet />
     </div>

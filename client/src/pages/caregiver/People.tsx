@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import type { ConsentScope, Person } from '../../api/types';
-import { Alert, AuthImage, ErrorText, Spinner, formatDateTime } from '../../components/ui';
+import { Alert, AuthImage, ConfirmLink, ErrorText, Spinner, formatDateTime } from '../../components/ui';
 import { useCamera } from '../../hooks/useCamera';
 
 const SCOPES: { value: ConsentScope; label: string; help: string }[] = [
@@ -64,7 +64,7 @@ export function ConsentForm({
     <fieldset className="flex flex-col gap-3 rounded-2xl border-2 border-line p-4">
       <legend className="px-2 font-semibold">Consent (required before any face photo is stored)</legend>
       <div className="flex flex-wrap gap-4">
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-[44px] items-center gap-3">
           <input
             type="radio"
             name="role"
@@ -73,7 +73,7 @@ export function ConsentForm({
           />
           The person agreed themself
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-[44px] items-center gap-3">
           <input
             type="radio"
             name="role"
@@ -126,10 +126,10 @@ export function ConsentForm({
       <div className="flex flex-col gap-2">
         <span className="font-semibold">They agree to:</span>
         {SCOPES.map((s) => (
-          <label key={s.value} className="flex items-start gap-2">
+          <label key={s.value} className="flex min-h-[44px] items-start gap-3 py-1">
             <input
               type="checkbox"
-              className="mt-1.5"
+              className="mt-0.5"
               checked={value.scope.includes(s.value)}
               onChange={(e) =>
                 set({
@@ -145,10 +145,10 @@ export function ConsentForm({
           </label>
         ))}
       </div>
-      <label className="flex items-start gap-2 rounded-xl bg-soft p-3">
+      <label className="flex items-start gap-3 rounded-xl bg-soft p-3">
         <input
           type="checkbox"
-          className="mt-1.5"
+          className="mt-0.5"
           checked={value.given}
           onChange={(e) => set({ given: e.target.checked })}
         />
@@ -381,7 +381,7 @@ export function PersonDetail() {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to={`/care/patients/${patientId}/people`} className="underline">
+      <Link to={`/care/patients/${patientId}/people`} className="link-btn -ml-2 self-start">
         ‹ All people
       </Link>
 
@@ -439,12 +439,7 @@ export function PersonDetail() {
                     alt={`Photo of ${person.name}`}
                     className="h-28 w-28 rounded-2xl object-cover"
                   />
-                  <button
-                    className="text-sm text-bad-ink underline"
-                    onClick={() => removePhoto.mutate(ph.id)}
-                  >
-                    Remove
-                  </button>
+                  <ConfirmLink label="Remove" onConfirm={() => removePhoto.mutate(ph.id)} />
                 </figure>
               ))}
             </div>
@@ -455,6 +450,7 @@ export function PersonDetail() {
               <input
                 id="upload"
                 type="file"
+                className="min-h-[44px] w-full max-w-full py-2"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
                 onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, 5))}
@@ -535,7 +531,7 @@ export function PersonDetail() {
                 <p className="mb-3">
                   Withdrawing consent permanently deletes all of {person.name}'s photos and face data.
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button className="btn-danger" onClick={() => revoke.mutate()}>
                     Withdraw consent
                   </button>
@@ -574,7 +570,7 @@ export function PersonDetail() {
         <h2 className="text-xl font-semibold">Delete this person</h2>
         <p>Deletes their profile, photos, face data, visits and memories about them.</p>
         {confirmDelete ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button className="btn-danger" onClick={() => del.mutate()}>
               Yes, delete {person.name}
             </button>

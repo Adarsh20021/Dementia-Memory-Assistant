@@ -56,7 +56,7 @@ export function SpeakButton({
   const { speaking, text: current, muted } = useNarration();
   const [mutedHint, setMutedHint] = useState(false);
   const mine = speaking && current === text;
-  const note = mutedHint && muted ? 'The voice is off. Tap "Voice on" at the top to hear it.' : problem;
+  const note = mutedHint && muted ? 'The voice is off. Turn it on with "Voice off" in the menu.' : problem;
   return (
     <span className="inline-flex flex-col items-start gap-1 self-start">
       {mine ? (

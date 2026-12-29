@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import type { Memory, Person, Visit } from '../../api/types';
-import { Alert, ErrorText, MicButton, Spinner, formatDateTime } from '../../components/ui';
+import { Alert, ConfirmLink, ErrorText, MicButton, Spinner, formatDateTime } from '../../components/ui';
 import { useSpeechInput } from '../../hooks/useSpeechInput';
 
 const SOURCE_LABEL = {
@@ -30,7 +30,9 @@ function History({ m }: { m: Memory }) {
   if (!m.history?.length) return null;
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer underline">Version history ({m.history.length} earlier)</summary>
+      <summary className="cursor-pointer py-3 underline">
+        Version history ({m.history.length} earlier)
+      </summary>
       <ol className="mt-2 flex flex-col gap-1">
         {m.history.map((h) => (
           <li key={h.version}>
@@ -88,13 +90,11 @@ function MemoryItem({ m, patientId, personName }: { m: Memory; patientId: string
       )}
       <History m={m} />
       {!editing && (
-        <div className="flex gap-3 text-sm">
-          <button className="underline" onClick={() => setEditing(true)}>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" className="link-btn -ml-2" onClick={() => setEditing(true)}>
             Edit
           </button>
-          <button className="text-bad-ink underline" onClick={() => del.mutate()}>
-            Delete
-          </button>
+          <ConfirmLink label="Delete" onConfirm={() => del.mutate()} />
         </div>
       )}
     </div>
@@ -197,7 +197,7 @@ export function Timeline() {
                     <span className="badge ml-2 bg-bad-bg text-bad-ink">rejected</span>
                   )}
                 </span>
-                <span className="flex gap-2 text-sm">
+                <span className="flex flex-wrap items-center gap-2 text-sm">
                   {i.v.needsConfirmation && (
                     <>
                       <button
@@ -214,9 +214,7 @@ export function Timeline() {
                       </button>
                     </>
                   )}
-                  <button className="text-bad-ink underline" onClick={() => delVisit.mutate(i.v.id)}>
-                    Delete
-                  </button>
+                  <ConfirmLink label="Delete" onConfirm={() => delVisit.mutate(i.v.id)} />
                 </span>
               </div>
             ) : (

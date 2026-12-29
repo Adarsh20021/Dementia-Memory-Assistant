@@ -11,7 +11,11 @@ function Shell({ children, title }: { children: React.ReactNode; title: string }
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <aside className="flex flex-col justify-between gap-10 bg-side px-6 py-8 text-side-ink sm:px-10 lg:min-h-screen lg:py-12">
-        <Link to="/" className="flex items-center gap-3 text-white" aria-label="Memory Assistant, go to home page">
+        <Link
+          to="/"
+          className="flex items-center gap-3 text-white"
+          aria-label="Memory Assistant, go to home page"
+        >
           <BrandMark />
           <span className="font-serif text-xl font-semibold">Memory Assistant</span>
         </Link>
@@ -381,8 +385,8 @@ export function Privacy() {
         </p>
         <p>
           <strong>Voice typing.</strong> When someone taps a microphone button, the short recording is sent to
-          the same AI service (Groq) only to turn it into text. The recording is not stored by this app, and it is
-          deleted from memory as soon as the text comes back.
+          the same AI service (Groq) only to turn it into text. The recording is not stored by this app, and
+          it is deleted from memory as soon as the text comes back.
         </p>
         <p>
           <strong>How long we keep data.</strong> Visit records are deleted automatically after the retention
