@@ -30,7 +30,8 @@ const createSchema = z
     personId: objectId,
     timestamp: z.coerce
       .date()
-      .max(new Date(Date.now() + 60_000))
+      // refine, not max(): max() would fix "now" at the moment the server started
+      .refine((d) => d.getTime() <= Date.now() + 60_000, 'A visit cannot be in the future.')
       .optional(),
     location: z.string().trim().max(100).optional(),
   })

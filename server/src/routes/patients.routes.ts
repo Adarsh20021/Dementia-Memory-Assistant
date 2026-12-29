@@ -55,7 +55,10 @@ const language = z.string().trim().min(2).max(10);
 const createSchema = z
   .object({
     name: z.string().trim().min(1).max(100),
-    dob: z.coerce.date().max(new Date(), 'Date of birth cannot be in the future').optional(),
+    dob: z.coerce
+      .date()
+      .refine((d) => d.getTime() <= Date.now(), 'Date of birth cannot be in the future')
+      .optional(),
     preferences: z
       .object({ language, ...displayPrefs })
       .partial()

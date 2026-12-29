@@ -31,12 +31,22 @@ export interface ConsentValue {
   scope: ConsentScope[];
 }
 
+/** Today as YYYY-MM-DD in the user's own time zone (toISOString would give the UTC day). */
+const localToday = () => {
+  const d = new Date();
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+};
+
+/** Noon on the chosen day, but never later than now: this morning, today's noon is still ahead. */
+const consentTime = (day: string) =>
+  new Date(Math.min(new Date(`${day}T12:00:00`).getTime(), Date.now())).toISOString();
+
 export const emptyConsent = (): ConsentValue => ({
   given: false,
   givenBy: '',
   givenByRole: 'person',
   reason: '',
-  givenAt: new Date().toISOString().slice(0, 10),
+  givenAt: localToday(),
   scope: ['recognition', 'visit-history', 'conversation-summaries'],
 });
 
@@ -45,7 +55,7 @@ export const consentPayload = (c: ConsentValue) => ({
   givenBy: c.givenBy,
   givenByRole: c.givenByRole,
   ...(c.reason.trim() ? { reason: c.reason.trim() } : {}),
-  givenAt: new Date(`${c.givenAt}T12:00:00`).toISOString(),
+  givenAt: consentTime(c.givenAt),
   scope: c.scope,
 });
 
@@ -104,7 +114,7 @@ export function ConsentForm({
             type="date"
             className="input"
             value={value.givenAt}
-            max={new Date().toISOString().slice(0, 10)}
+            max={localToday()}
             onChange={(e) => set({ givenAt: e.target.value })}
           />
         </div>

@@ -80,6 +80,18 @@ describe('mandatory consent when adding a person', () => {
       .expect(400);
   });
 
+  it("accepts today's date in the morning, when noon is still ahead", async () => {
+    const res = await request(app)
+      .post(peopleUrl())
+      .set(bearer(token))
+      .send({
+        ...base,
+        consent: { ...validConsent, givenAt: new Date(Date.now() + 5 * 3600_000).toISOString() },
+      })
+      .expect(201);
+    expect(new Date(res.body.person.consent.givenAt).getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
   it('records consent (who, role, date, scope) and audits it', async () => {
     const res = await request(app)
       .post(peopleUrl())

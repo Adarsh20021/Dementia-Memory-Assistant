@@ -60,6 +60,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SITE: https://${{ vars.APP_HOST }}/
         with:
           api-level: 34
           target: google_apis

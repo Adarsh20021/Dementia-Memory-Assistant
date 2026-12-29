@@ -48,7 +48,12 @@ export const consentSchema = z
     reason: z.string().trim().max(500).optional(),
     givenAt: z.coerce
       .date()
-      .refine((d) => d.getTime() <= Date.now() + 60_000, 'Consent date cannot be in the future.')
+      // The form sends a day as noon, which is still ahead in the morning; phone clocks also drift.
+      .refine(
+        (d) => d.getTime() <= Date.now() + 12 * 3600_000,
+        'Consent date cannot be in the future.',
+      )
+      .transform((d) => new Date(Math.min(d.getTime(), Date.now())))
       .optional(),
     scope: z.array(z.enum(CONSENT_SCOPES)).min(1).default(['recognition']),
   })
