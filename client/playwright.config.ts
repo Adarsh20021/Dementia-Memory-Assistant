@@ -56,6 +56,7 @@ export default defineConfig({
       env: {
         NODE_ENV: 'development',
         PORT: String(API_PORT),
+        HOST: '127.0.0.1', // 'localhost' can mean IPv6 on some machines
         MONGO_URI: process.env.E2E_MONGO_URI ?? 'mongodb://127.0.0.1:27017/dma_e2e',
         CLIENT_ORIGINS: `http://127.0.0.1:${API_PORT}`,
         CLIENT_DIST: '../client/dist',
@@ -70,6 +71,7 @@ export default defineConfig({
         GROQ_MODEL: '',
       },
       timeout: 180_000,
+      stdout: process.env.CI ? 'pipe' : 'ignore',
       reuseExistingServer: false,
     },
   ],
