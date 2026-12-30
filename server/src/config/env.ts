@@ -58,15 +58,16 @@ const schema = z
     ),
     /**
      * Comma-separated SHA-256 fingerprints of the app's signing certificates (public, not secret).
-     * The default is the released v1.0 APK; set this if an APK is signed with another key.
+     * The default is the released APKs; set this if an APK is signed with another key.
      */
     ANDROID_CERT_SHA256: z.preprocess(
       blankToUndefined,
-      z
-        .string()
-        .default(
-          '3D:58:6C:0F:E3:49:9D:A9:43:BD:7C:1F:41:7A:CD:54:BE:E6:74:40:4C:BA:94:2C:5D:C1:83:1A:D7:88:92:A7',
-        ),
+      z.string().default(
+        [
+          '60:B8:90:D5:B0:E5:0C:D4:56:D1:92:7B:41:07:F8:C5:98:31:CA:11:CD:9F:27:E7:9E:CE:27:E6:D1:16:0B:AA', // v1.1 onwards
+          '3D:58:6C:0F:E3:49:9D:A9:43:BD:7C:1F:41:7A:CD:54:BE:E6:74:40:4C:BA:94:2C:5D:C1:83:1A:D7:88:92:A7', // v1.0
+        ].join(','),
+      ),
     ),
     /** Built React app served by Express in production (npm run build in client/). */
     CLIENT_DIST: z.string().default('../client/dist'),

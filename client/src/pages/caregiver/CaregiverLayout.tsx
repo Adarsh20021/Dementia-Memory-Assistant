@@ -106,11 +106,11 @@ export function CaregiverLayout() {
             to="/care"
             className="flex items-center gap-3 text-white"
             onClick={() => setOpen(false)}
-            aria-label="Memory Assistant, go to home (all patients)"
+            aria-label="Dementia Memory Assistant, go to home (all patients)"
           >
             <BrandMark />
             <span className="leading-tight">
-              <span className="block font-serif text-lg font-semibold">Memory Assistant</span>
+              <span className="block font-serif text-lg font-semibold">Dementia Memory Assistant</span>
               <span className="block text-xs text-side-ink">Caregiver dashboard</span>
             </span>
           </Link>

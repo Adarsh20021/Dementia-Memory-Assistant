@@ -76,7 +76,9 @@ describe('assetlinks.json', () => {
   it('names the released app, so it opens full screen without any settings', async () => {
     const [link] = (await request(app).get(url).expect(200)).body;
     expect(link.target.package_name).toBe('com.adarshkulkarni.memoryassistant');
-    expect(link.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    expect(link.target.sha256_cert_fingerprints).toHaveLength(2);
+    for (const f of link.target.sha256_cert_fingerprints)
+      expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   });
 
   it('can be pointed at other signing keys', async () => {

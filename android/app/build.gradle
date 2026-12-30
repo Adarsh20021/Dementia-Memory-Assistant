@@ -30,8 +30,8 @@ def twaManifest = [
     applicationId: 'com.adarshkulkarni.memoryassistant',
     hostName: siteHost, // The domain being opened in the TWA.
     launchUrl: '/', // The start path for the TWA. Must be relative to the domain.
-    name: 'Memory Assistant', // The application name.
-    launcherName: 'Memory', // The name shown on the Android Launcher.
+    name: 'Dementia Memory Assistant', // The application name.
+    launcherName: 'Dementia Memory Assistant', // The name shown on the Android Launcher.
     themeColor: '#234A37', // The color used for the status bar.
     themeColorDark: '#0A0F1C', // The color used for the dark status bar.
     navigationColor: '#234A37', // The color used for the navigation bar.
@@ -64,7 +64,7 @@ android {
         minSdkVersion 24
         targetSdkVersion 36
         versionCode((project.findProperty('versionCode') ?: '1').toString().toInteger())
-        versionName "1.0.0"
+        versionName "1.1.0"
 
         // The name for the application
         resValue "string", "appName", twaManifest.name

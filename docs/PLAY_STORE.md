@@ -42,7 +42,10 @@ added the settings, choose **Re-run all jobs**. Download the `android-app` file:
 - `memory-assistant.apk`: install directly on a phone (for your college demo)
 - `memory-assistant.aab`: upload to Play
 
-To remove the address bar in the APK, print your key's fingerprint and put the
+The APK people download is `release/dementia-memory-assistant.apk`. Pushing a new
+one publishes it. It is signed with the project's own key (kept outside the repo).
+
+If an APK is signed with another key, print your key's fingerprint and put the
 `SHA256` value in `ANDROID_CERT_SHA256` on Render:
 
 ```powershell

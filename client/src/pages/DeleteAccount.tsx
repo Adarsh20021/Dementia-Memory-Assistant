@@ -46,7 +46,7 @@ export default function DeleteAccount() {
 
   return (
     <main className="mx-auto flex max-w-lg flex-col gap-5 p-5">
-      <h1 className="text-3xl">Delete your Memory Assistant account</h1>
+      <h1 className="text-3xl">Delete your Dementia Memory Assistant account</h1>
       {done ? (
         <p className="card" role="status">
           Your account and its data have been deleted.

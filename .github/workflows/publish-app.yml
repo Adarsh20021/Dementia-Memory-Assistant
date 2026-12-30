@@ -1,0 +1,29 @@
+# Puts release/dementia-memory-assistant.apk on the public download page.
+name: Publish app
+on:
+  push:
+    branches: [mobile-app]
+    paths: ['release/**', '.github/workflows/publish-app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v1.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        run: |
+          cp release/dementia-memory-assistant.apk .
+          # The old download link keeps working.
+          cp release/dementia-memory-assistant.apk memory-assistant.apk
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --latest \
+            --title "Dementia Memory Assistant $TAG" \
+            --notes "Download dementia-memory-assistant.apk on an Android phone and open it. Uninstall any older version first."
+          gh release upload "$TAG" dementia-memory-assistant.apk memory-assistant.apk --clobber
+          echo "::notice title=Published::https://github.com/$GITHUB_REPOSITORY/releases/latest/download/dementia-memory-assistant.apk"

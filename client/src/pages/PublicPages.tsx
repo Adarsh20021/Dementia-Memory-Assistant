@@ -14,10 +14,10 @@ function Shell({ children, title }: { children: React.ReactNode; title: string }
         <Link
           to="/"
           className="flex items-center gap-3 text-white"
-          aria-label="Memory Assistant, go to home page"
+          aria-label="Dementia Memory Assistant, go to home page"
         >
           <BrandMark />
-          <span className="font-serif text-xl font-semibold">Memory Assistant</span>
+          <span className="font-serif text-xl font-semibold">Dementia Memory Assistant</span>
         </Link>
         <div className="hidden max-w-md lg:block">
           <p className="font-serif text-4xl font-semibold leading-tight text-white">
