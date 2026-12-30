@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     private Speaker speaker;
     private final List<PermissionRequest> waiting = new ArrayList<PermissionRequest>();
     private boolean asking;
+    private boolean answered;
     private ValueCallback<Uri[]> photoCallback;
     private byte[] fileToSave;
 
@@ -255,8 +256,8 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         if (code != ASK_PERMISSION) return;
-        asking = false;
-        answerPermissions(false);
+        // The window is still paused here; opening the camera now can fail. See onResume.
+        answered = true;
     }
 
     @Override
@@ -319,6 +320,18 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        if (answered) {
+            answered = false;
+            web.postDelayed(
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            asking = false;
+                            answerPermissions(false);
+                        }
+                    },
+                    300);
+        }
     }
 
     @Override

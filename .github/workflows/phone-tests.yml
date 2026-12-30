@@ -50,6 +50,12 @@ jobs:
   android-emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Android 14 must pass. The others show how older and newer phones do.
+    continue-on-error: ${{ matrix.api != 34 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [31, 34, 35]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,8 +69,9 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         env:
           SITE: https://${{ vars.APP_HOST }}/
+          API: ${{ matrix.api }}
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           cores: 4
@@ -77,7 +84,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-screenshots
+          name: android-screenshots-${{ matrix.api }}
           path: shots/
 
   # Puts the APK on the public download page, only after it passed the test above.
