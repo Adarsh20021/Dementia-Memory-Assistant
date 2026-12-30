@@ -61,6 +61,22 @@ adb shell pm list packages -e | grep -q com.android.chrome && fail "Could not sw
 for i in $(seq 1 10); do curl -sf -m 60 "${SITE}api/health" && break; sleep 20; done
 sleep 20
 
+# On its first start a virtual phone updates Google Play Services, and Android then closes
+# every app connected to it. Wait until that has settled (same process for a minute).
+gms() { adb shell pidof com.google.android.gms.persistent | tr -d '\r'; }
+steady=0; last=$(gms)
+for i in $(seq 1 40); do
+  sleep 10; now=$(gms)
+  if [ -n "$now" ] && [ "$now" = "$last" ]; then steady=$((steady + 1)); else steady=0; fi
+  last=$now
+  [ $steady -ge 9 ] && break
+done
+# True only when Android itself closed us because Play Services restarted.
+closed_by_play_services() {
+  adb shell dumpsys activity exit-info "$pkg" | grep -A2 "process=$pkg " | grep -q 'DEPENDENCY DIED' &&
+    adb shell dumpsys activity exit-info "$pkg" | grep -q 'in dying proc com.google.android.gms'
+}
+
 adb install -r "$1" || fail "The APK did not install."
 adb logcat -c
 start_app || start_app || fail "The app did not open."
@@ -91,6 +107,12 @@ allow() {
 allow || fail "Android did not ask for the camera. Result: $(js 'window.__cam')"
 if wait_js 'window.__cam.startsWith("ok")' 12; then
   shot camera; ok "camera permission and camera ($(js 'window.__cam'))"
+elif [ -z "$(adb shell pidof "$pkg")" ] && closed_by_play_services; then
+  echo "::notice title=Android $API::Play Services restarted and Android closed the app; trying the camera again."
+  start_app; connect; wait_js 'document.body.innerText.includes("I am a caregiver")' 20
+  open_camera
+  if wait_js 'window.__cam.startsWith("ok")' 12; then shot camera; ok "camera permission and camera ($(js 'window.__cam'))"
+  else bad "Camera: $(js 'window.__cam')"; fi
 else
   bad "Camera, first time: $(js 'window.__cam')"
   open_camera # permission is there now: does it work the second time?
