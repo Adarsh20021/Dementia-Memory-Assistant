@@ -49,9 +49,17 @@ jobs:
   # Installs the released APK on an Android emulator and opens the live site.
   android-emulator:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Wait until the site confirms the app
+        run: |
+          for i in $(seq 1 40); do
+            curl -s -m 60 "https://${{ vars.APP_HOST }}/.well-known/assetlinks.json" | grep -q sha256_cert && exit 0
+            sleep 20
+          done
+          echo "::error title=Android app::The site does not confirm the app (assetlinks.json is empty)."
+          exit 1
       - name: Download the released APK
         run: curl -fsSL -o app.apk "https://github.com/${{ github.repository }}/releases/latest/download/memory-assistant.apk"
       - name: Allow the emulator to use hardware acceleration

@@ -71,14 +71,19 @@ describe('PHOTO_STORAGE=database', () => {
 });
 
 describe('assetlinks.json', () => {
-  it('is empty until configured, then names the app', async () => {
-    const url = '/.well-known/assetlinks.json';
-    expect((await request(app).get(url).expect(200)).body).toEqual([]);
-    env.ANDROID_PACKAGE_NAME = 'com.example.app';
+  const url = '/.well-known/assetlinks.json';
+
+  it('names the released app, so it opens full screen without any settings', async () => {
+    const [link] = (await request(app).get(url).expect(200)).body;
+    expect(link.target.package_name).toBe('com.adarshkulkarni.memoryassistant');
+    expect(link.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  });
+
+  it('can be pointed at other signing keys', async () => {
+    const before = env.ANDROID_CERT_SHA256;
     env.ANDROID_CERT_SHA256 = 'aa:bb, cc:dd';
     const res = await request(app).get(url).expect(200);
+    env.ANDROID_CERT_SHA256 = before;
     expect(res.body[0].target.sha256_cert_fingerprints).toEqual(['AA:BB', 'CC:DD']);
-    env.ANDROID_PACKAGE_NAME = undefined;
-    env.ANDROID_CERT_SHA256 = undefined;
   });
 });

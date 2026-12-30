@@ -36,6 +36,16 @@ for i in $(seq 1 20); do
   front=$(adb shell dumpsys activity activities | grep -m1 -oE 'topResumedActivity.*' | grep -oE 'u0 [^ ]+' | cut -c4-90)
   if echo "$text" | grep -qi 'I am a caregiver'; then
     echo "::notice title=Android app::Installed, opened and showed the welcome screen. Steps: $trail welcome."
+    # Full screen: Chrome's address bar must not be there.
+    for t in 1 2 3; do
+      adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+      bar=$(adb shell cat /sdcard/ui.xml | grep -oE 'com.android.chrome:id/(url_bar|title_url_container|close_button)|text="[^"]*onrender.com[^"]*"' | sort -u | tr '\n' ' ')
+      [ -z "$bar" ] && break
+      adb shell am force-stop "$pkg"; sleep 5; start_app >/dev/null; sleep 20
+    done
+    adb exec-out screencap -p > shots/full-screen.png
+    [ -z "$bar" ] || fail "Opened with Chrome's bar showing: $bar Browser: $chrome"
+    echo "::notice title=Android app::Full screen, no Chrome address bar. Browser: $chrome"
     # Lock and unlock, leave and come back: the app must still be there.
     adb shell input keyevent KEYCODE_HOME; sleep 3; start_app >/dev/null; sleep 12
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1

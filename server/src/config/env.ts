@@ -52,9 +52,22 @@ const schema = z
     PHOTO_STORAGE: z.enum(['disk', 'database']).default('disk'),
 
     // --- Android app (lets it open this site full screen) ---
-    ANDROID_PACKAGE_NAME: z.preprocess(blankToUndefined, z.string().optional()),
-    /** Comma-separated SHA-256 fingerprints of the app's signing certificates. */
-    ANDROID_CERT_SHA256: z.preprocess(blankToUndefined, z.string().optional()),
+    ANDROID_PACKAGE_NAME: z.preprocess(
+      blankToUndefined,
+      z.string().default('com.adarshkulkarni.memoryassistant'),
+    ),
+    /**
+     * Comma-separated SHA-256 fingerprints of the app's signing certificates (public, not secret).
+     * The default is the released v1.0 APK; set this if an APK is signed with another key.
+     */
+    ANDROID_CERT_SHA256: z.preprocess(
+      blankToUndefined,
+      z
+        .string()
+        .default(
+          '3D:58:6C:0F:E3:49:9D:A9:43:BD:7C:1F:41:7A:CD:54:BE:E6:74:40:4C:BA:94:2C:5D:C1:83:1A:D7:88:92:A7',
+        ),
+    ),
     /** Built React app served by Express in production (npm run build in client/). */
     CLIENT_DIST: z.string().default('../client/dist'),
 
