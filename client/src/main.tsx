@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode, useEffect, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
@@ -31,9 +31,38 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
+/** While we find out who is using this device. The free server can take a minute to wake up. */
+function Starting() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md items-center justify-center p-6 text-xl">
+      <Spinner label={slow ? 'Getting ready. This can take a minute…' : 'Loading…'} />
+    </main>
+  );
+}
+
+function CannotConnect() {
+  return (
+    <main
+      role="alert"
+      className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-5 p-6 text-center"
+    >
+      <h1 className="text-3xl">We can't connect right now</h1>
+      <p className="text-xl">Please check the internet. This will continue by itself when it is back.</p>
+      <button className="btn-primary" onClick={() => window.location.reload()}>
+        Try again
+      </button>
+    </main>
+  );
+}
+
 function RequireRole({ role, children }: { role: 'caregiver' | 'patient'; children: ReactNode }) {
   const { status } = useAuth();
-  if (status === 'loading') return <Spinner />;
+  if (status === 'loading') return <Starting />;
   if (status !== role) return <Navigate to={role === 'patient' ? '/pair' : '/login'} replace />;
   return <>{children}</>;
 }
@@ -45,6 +74,12 @@ function WriteEntryKeyed() {
 }
 
 function App() {
+  const { status } = useAuth();
+  const { pathname } = useLocation();
+  // These pages don't need to know who is signed in.
+  const open = pathname === '/privacy' || pathname === '/delete-account';
+  if (!open && status === 'offline') return <CannotConnect />;
+  if (pathname === '/' && status === 'loading') return <Starting />;
   return (
     <Routes>
       <Route path="/" element={<Home />} />

@@ -46,20 +46,15 @@ jobs:
           name: full-flow-screenshots
           path: client/test-results/
 
-  # Installs the released APK on an Android emulator and opens the live site.
+  # Installs the APK on an Android emulator that has Chrome switched off, and tries everything.
   android-emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Wait until the site confirms the app
-        run: |
-          for i in $(seq 1 40); do
-            curl -s -m 60 "https://${{ vars.APP_HOST }}/.well-known/assetlinks.json" | grep -q '60:B8:90:D5:B0:E5:0C:D4:56:D1:92:7B:41:07:F8:C5:98:31:CA:11:CD:9F:27:E7:9E:CE:27:E6:D1:16:0B:AA' && exit 0
-            sleep 20
-          done
-          echo "::error title=Android app::The site does not confirm this APK (see assetlinks.json)."
-          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Allow the emulator to use hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -76,7 +71,7 @@ jobs:
           ram-size: 4096M
           disk-size: 6000M
           emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          emulator-options: -no-window -camera-back emulated -camera-front emulated -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           disable-animations: true
           script: bash .github/scripts/emulator-check.sh release/dementia-memory-assistant.apk
       - if: always()
@@ -84,3 +79,25 @@ jobs:
         with:
           name: android-screenshots
           path: shots/
+
+  # Puts the APK on the public download page, only after it passed the test above.
+  publish:
+    needs: android-emulator
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: v2.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        run: |
+          cp release/dementia-memory-assistant.apk .
+          # The old download link keeps working.
+          cp release/dementia-memory-assistant.apk memory-assistant.apk
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --latest \
+            --title "Dementia Memory Assistant $TAG" \
+            --notes "Download dementia-memory-assistant.apk on an Android phone and open it. Uninstall any older version first."
+          gh release upload "$TAG" dementia-memory-assistant.apk memory-assistant.apk --clobber
+          echo "::notice title=Published::https://github.com/$GITHUB_REPOSITORY/releases/latest/download/dementia-memory-assistant.apk"

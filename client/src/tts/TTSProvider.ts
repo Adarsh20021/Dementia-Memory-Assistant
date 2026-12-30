@@ -6,6 +6,7 @@
  * getTTS() wraps the provider so every narration respects the patient's
  * mute switch and can be stopped from the Stop button (see narration.ts).
  */
+import { androidApp } from '../native';
 import { narration, registerStopper } from './narration';
 
 export interface SpeakOptions {
@@ -144,6 +145,22 @@ export class WebSpeechTTS implements TTSProvider {
   }
 }
 
+/** The phone's own voice, used inside the Android app. */
+export class AndroidTTS implements TTSProvider {
+  readonly name = 'android';
+  isAvailable() {
+    return androidApp()?.canSpeak() ?? false;
+  }
+  async speak(text: string, opts: SpeakOptions = {}) {
+    if (!this.isAvailable()) throw new Error('Speech is not available');
+    androidApp()!.speak(text, toSpeechLang(opts.lang), Math.min(1.5, Math.max(0.5, opts.rate ?? 0.9)));
+    return { startedAt: performance.now() };
+  }
+  cancel() {
+    androidApp()?.stopSpeaking();
+  }
+}
+
 /** Silent provider used when no speech engine exists (text is still shown). */
 export class SilentTTS implements TTSProvider {
   readonly name = 'silent';
@@ -196,7 +213,8 @@ let provider: TTSProvider | null = null;
 export function getTTS(): TTSProvider {
   if (!provider) {
     const web = new WebSpeechTTS();
-    provider = new NarratedTTS(web.isAvailable() ? web : new SilentTTS());
+    if (androidApp()) provider = new NarratedTTS(new AndroidTTS());
+    else provider = new NarratedTTS(web.isAvailable() ? web : new SilentTTS());
   }
   return provider;
 }

@@ -5,6 +5,8 @@
  *    (single-flight) and retry.
  *  - Errors become ApiError with the server's friendly message.
  */
+import { androidApp } from '../native';
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -39,6 +41,9 @@ export const setSessionRole = (r: SessionRole | null) => {
 export const getSessionRole = () => currentRole;
 
 const REFRESH_RETRY_MS = [1500, 4000, 8000];
+let unreachable = false;
+/** True when the last refresh got no real answer (no internet, server down). */
+export const serverUnreachable = () => unreachable;
 const refreshing = new Map<string, Promise<RefreshResult | null>>();
 
 /**
@@ -73,13 +78,17 @@ export function refreshSession(role: SessionRole | null = currentRole): Promise<
   if (!p) {
     p = postRefresh(role)
       .then(async (r) => {
+        unreachable = r.status >= 500 || r.status === 429;
         if (!r.ok) return null;
         const data = (await r.json()) as RefreshResult;
         accessToken = data.accessToken;
         currentRole = data.user.role;
         return data;
       })
-      .catch(() => null)
+      .catch(() => {
+        unreachable = true;
+        return null;
+      })
       .finally(() => {
         refreshing.delete(key);
       });
@@ -176,6 +185,18 @@ export async function apiBlob(path: string): Promise<Blob> {
 
 /** Saves a Blob as a file download. */
 export function saveBlob(blob: Blob, filename: string) {
+  const app = androidApp();
+  if (app) {
+    const reader = new FileReader();
+    reader.onload = () =>
+      app.saveFile(
+        filename,
+        blob.type || 'application/octet-stream',
+        String(reader.result).split(',')[1] ?? '',
+      );
+    reader.readAsDataURL(blob);
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

@@ -1,7 +1,8 @@
 # Android app and Play Store
 
-The app is a Trusted Web Activity: an Android app that opens the deployed site
-full screen using Chrome. Recognition still runs on the server.
+The app shows its own screens in its own window (Android WebView). It does not open
+or need Chrome. The screens are packed inside the APK; accounts, people and face
+recognition stay on the server, so it needs the internet.
 
 Package name: `com.adarshkulkarni.memoryassistant`. **It can never be changed
 after the first upload.** To change it, edit `android/app/build.gradle`
@@ -14,46 +15,22 @@ Deploy the `mobile-app` branch and add these environment variables:
 | Variable | Value |
 |---|---|
 | `PHOTO_STORAGE` | `database` (Render's free disk is wiped on restart). Re-upload existing photos once. |
-| `ANDROID_PACKAGE_NAME` | `com.adarshkulkarni.memoryassistant` |
-| `ANDROID_CERT_SHA256` | Added in steps 3 and 5 |
 
-## 2. Make your upload key (once)
+## 2. Signing key
 
-`keytool` comes with any JDK or Android Studio. Run this **outside the project folder**:
-
-```powershell
-keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\upload.keystore")) | Set-Clipboard
-```
-
-Keep the file and password safe, and never commit them.
-
-In GitHub, under Settings > Secrets and variables > Actions, add:
-
-- Secret `KEYSTORE_BASE64`: paste the clipboard
-- Secret `KEYSTORE_PASSWORD`: the password you chose
-- Variable `APP_HOST`: your site, e.g. `my-app.onrender.com` (no `https://`)
+The key is kept outside the repo (`dementia-memory-assistant.keystore`). Keep the
+file and its password safe and never commit them: updates must use the same key.
 
 ## 3. Build
 
-Push `mobile-app`. In the **Actions** tab, open **Android app**; if it ran before you
-added the settings, choose **Re-run all jobs**. Download the `android-app` file:
+1. Raise `versionCode` and `versionName` in `android/app/build.gradle`.
+2. On Ubuntu, run `android/build-release.sh` (the needed packages are listed in it).
+3. Push. `release/dementia-memory-assistant.apk` is tested and published by GitHub
+   Actions (change `TAG` in `phone-tests.yml` for a new version).
 
-- `memory-assistant.apk`: install directly on a phone (for your college demo)
-- `memory-assistant.aab`: upload to Play
-
-The APK people download is `release/dementia-memory-assistant.apk`. Pushing a new
-one publishes it. It is signed with the project's own key (kept outside the repo).
-
-If an APK is signed with another key, print your key's fingerprint and put the
-`SHA256` value in `ANDROID_CERT_SHA256` on Render:
-
-```powershell
-keytool -list -v -keystore upload.keystore -alias upload
-```
-
-For each new upload, start a new run (versionCode is the run number; re-running
-an old run repeats its number).
+Changes to the screens reach phones only with a new APK. Server changes reach them at once.
+Play needs an `.aab` bundle and a recent target version: open `android/` in Android
+Studio and use Build > Generate Signed Bundle.
 
 ## 4. Play Console
 
@@ -75,18 +52,9 @@ an old run repeats its number).
 
 Suggested description:
 
-> Memory Assistant helps a person living with dementia recognise familiar people
+> Dementia Memory Assistant helps a person living with dementia recognise familiar people
 > and remember recent visits, with a dashboard for their caregiver. It is a memory
 > aid, not a medical or diagnostic device.
-
-## 5. After the first upload
-
-Google re-signs the app. In Play Console open **App integrity / App signing**, copy
-the app signing key's SHA-256, and set on Render:
-
-```
-ANDROID_CERT_SHA256=<app signing SHA-256>,<upload key SHA-256>
-```
 
 ## Before a public release
 

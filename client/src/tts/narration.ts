@@ -6,6 +6,7 @@
  * every narration, wherever it starts.
  */
 import { useSyncExternalStore } from 'react';
+import { androidApp } from '../native';
 
 type State = { speaking: boolean; text: string | null; muted: boolean };
 
@@ -33,6 +34,8 @@ const clearPoll = () => {
 };
 const engineBusy = () => {
   try {
+    const app = androidApp();
+    if (app) return app.isSpeaking();
     return window.speechSynthesis.speaking || window.speechSynthesis.pending;
   } catch {
     return false;

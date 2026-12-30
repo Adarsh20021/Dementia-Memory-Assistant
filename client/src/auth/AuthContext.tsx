@@ -11,11 +11,19 @@
  * shows "Welcome back — enter your PIN" instead of asking for a new code.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { api, refreshSession, setAccessToken, setOnSessionLost, setSessionRole } from '../api/client';
+import {
+  api,
+  refreshSession,
+  serverUnreachable,
+  setAccessToken,
+  setOnSessionLost,
+  setSessionRole,
+} from '../api/client';
 import type { Patient, User } from '../api/types';
 import { localPref } from '../hooks/useDraft';
 
-type Status = 'loading' | 'anonymous' | 'caregiver' | 'patient';
+/** 'offline': we could not ask the server who this is, so we don't pretend they are signed out. */
+type Status = 'loading' | 'offline' | 'anonymous' | 'caregiver' | 'patient';
 type Role = 'caregiver' | 'patient';
 
 export interface DeviceHint {
@@ -109,13 +117,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setOnSessionLost(reset);
-    (async () => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const restore = async () => {
       for (const role of preferredRoles()) {
         const r = await refreshSession(role);
+        if (stopped) return;
         if (r) return adopt(r.user);
+        if (serverUnreachable()) {
+          setStatus('offline');
+          timer = setTimeout(() => void restore().catch(reset), 5000);
+          return;
+        }
       }
       reset();
-    })().catch(reset);
+    };
+    restore().catch(reset);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, [adopt, reset]);
 
   const value = useMemo<AuthState>(
